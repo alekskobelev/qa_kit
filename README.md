@@ -111,13 +111,9 @@ qa_kit/
 
 ---
 
-# ❤️ Автор проекта
+#  Автор проекта
 
 **Юлия Горшкова** —  15+ лет в IT · QA Lead · архитектор тестовых систем. Обучаю QA инженеров.
-
-* 🇷🇺 Курс Middle QA в рублях: [https://ermita.one/courses/inzhener-po-testirovaniju-middle/](https://ermita.one/courses/inzhener-po-testirovaniju-middle/)
-* 🇪🇺 Курс Middle QA в евро: [https://gradebuilder.tech/courses/inzhener-po-testirovaniju-middle/](https://gradebuilder.tech/courses/inzhener-po-testirovaniju-middle/)
-* 📨 Telegram-канал проекта: [https://t.me/qahacking](https://t.me/qahacking)
 
 ---
 
