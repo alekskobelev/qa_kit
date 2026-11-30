@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: QA Kit
+    orgId: 1
+    folder: QA Kit
+    folderUid: qa-kit
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

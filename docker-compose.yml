@@ -13,6 +13,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
 
   kafka:
     image: redpandadata/redpanda:v24.1.9
@@ -39,7 +40,8 @@ services:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDER_TOPIC: order_events
-      RESET_ORDERS_ON_START: "true"
+      # false: не удаляем заказы при рестарте, иначе пропадут демо-данные
+      RESET_ORDERS_ON_START: "false"
     depends_on:
       - postgres
       - kafka
@@ -141,8 +143,17 @@ services:
       - prometheus
     ports:
       - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/qa-kit-overview.json
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
   node-exporter:
     image: prom/node-exporter:latest

@@ -1,12 +1,15 @@
 import os
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
 from .models import Order
 from .schemas import OrderCreate, OrderResponse
+from .pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from .kafka_client import publish
 from .websocket_manager import manager
 
@@ -81,7 +84,12 @@ async def change_status(order: Order, new_status: str, db: Session) -> Order:
 
 @router.post("", response_model=OrderResponse)
 async def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
-    order = Order(customer=payload.customer, status=STATUS_CREATED)
+    order = Order(
+        customer=payload.customer,
+        status=STATUS_CREATED,
+        customer_id=payload.customer_id,
+        comment=payload.comment,
+    )
     db.add(order)
     db.commit()
     db.refresh(order)
@@ -90,9 +98,19 @@ async def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[OrderResponse])
-async def list_orders(db: Session = Depends(get_db)):
-    orders = db.query(Order).order_by(Order.id).all()
-    return orders
+async def list_orders(
+    response: Response,
+    page: int = Query(1, ge=1, description="Номер страницы, начиная с 1"),
+    per_page: int = Query(
+        DEFAULT_PER_PAGE, ge=1, le=MAX_PER_PAGE, description="Строк на страницу"
+    ),
+    status: Optional[str] = Query(None, description="Фильтр по статусу"),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Order)
+    if status:
+        query = query.filter(Order.status == status)
+    return paginate(query.order_by(Order.id), response, page, per_page)
 
 
 @router.get("/{order_id}", response_model=OrderResponse)

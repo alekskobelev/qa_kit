@@ -217,10 +217,56 @@
             padding: 6px 7px;
             font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
             font-size: 11px;
-            max-height: 180px;
+            max-height: 260px;
             overflow: auto;
             white-space: pre-wrap;
             word-break: break-word;
+        }
+
+        .pager {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .pager button {
+            padding: 3px 8px;
+        }
+
+        .pager-label {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            font-family: inherit;
+        }
+
+        .data-table th,
+        .data-table td {
+            border-bottom: 1px solid var(--border);
+            padding: 2px 6px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background: #0b1220;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .data-table td.status-cell {
+            font-weight: 600;
         }
 
         .status {
@@ -298,6 +344,14 @@
                 <div class="row">
                     <button class="primary" id="rest-create">POST /orders</button>
                     <button id="rest-list">GET /orders</button>
+                    <button id="rest-customers">GET /customers</button>
+                    <button id="rest-products">GET /products</button>
+                </div>
+
+                <div class="pager">
+                    <button id="rest-prev">&lsaquo; Назад</button>
+                    <span class="pager-label" id="rest-page-label">Страница 1 из 1</span>
+                    <button id="rest-next">Вперёд &rsaquo;</button>
                 </div>
 
                 <div class="field">
@@ -446,9 +500,106 @@
             restRequest("POST", "/orders", { customer });
         });
 
-        restList.addEventListener("click", () => {
-            restRequest("GET", "/orders");
-        });
+        const restPrev = document.getElementById("rest-prev");
+        const restNext = document.getElementById("rest-next");
+        const restPageLabel = document.getElementById("rest-page-label");
+
+        const PER_PAGE = 100;
+        const STATUS_ENDPOINTS = {
+            paid: "pay",
+            shipped: "ship",
+            delivered: "deliver",
+            cancelled: "cancel"
+        };
+
+        let restPage = 1;
+        let restPages = 1;
+        let restPath = "/orders";
+
+        function renderTable(items) {
+            restOutput.textContent = "";
+            if (!Array.isArray(items) || items.length === 0) {
+                restOutput.textContent = "Список пуст";
+                return;
+            }
+            const columns = Object.keys(items[0]);
+            const table = document.createElement("table");
+            table.className = "data-table";
+
+            const thead = document.createElement("thead");
+            const headRow = document.createElement("tr");
+            columns.forEach((name) => {
+                const th = document.createElement("th");
+                th.textContent = name;
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement("tbody");
+            items.forEach((item) => {
+                const tr = document.createElement("tr");
+                columns.forEach((name) => {
+                    const td = document.createElement("td");
+                    const value = item[name];
+                    td.textContent = value === null || value === undefined ? "—" : String(value);
+                    if (name === "status") {
+                        td.className = "status-cell";
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            restOutput.appendChild(table);
+        }
+
+        async function loadPage(path, page) {
+            restPath = path;
+            restStatusText.textContent = "Выполняется...";
+            restStatusCode.textContent = "";
+            const url = "http://localhost:8000" + path + "?page=" + page + "&per_page=" + PER_PAGE;
+            try {
+                const res = await fetch(url, { method: "GET" });
+                restStatusCode.textContent = res.status;
+                restStatusCode.className = "status-indicator " + (res.ok ? "ok" : "err");
+                const items = await res.json();
+                if (!res.ok) {
+                    restStatusText.textContent = "Ошибка";
+                    restOutput.textContent = JSON.stringify(items, null, 2);
+                    return;
+                }
+
+                const total = Number(res.headers.get("X-Total-Count") || items.length);
+                const pages = Number(res.headers.get("X-Total-Pages") || 1);
+                restPage = Number(res.headers.get("X-Page") || page);
+                restPages = pages;
+
+                renderTable(items);
+                restPageLabel.textContent =
+                    "Страница " + restPage + " из " + restPages +
+                    " · на странице: " + items.length +
+                    " · всего: " + total;
+                restPrev.disabled = restPage <= 1;
+                restNext.disabled = restPage >= restPages;
+                restStatusText.textContent = "Успешно";
+            } catch (e) {
+                restStatusText.textContent = "Ошибка сети";
+                restStatusCode.textContent = "";
+                restStatusCode.className = "status-indicator err";
+                restOutput.textContent = String(e);
+            }
+        }
+
+        restList.addEventListener("click", () => loadPage("/orders", 1));
+        document
+            .getElementById("rest-customers")
+            .addEventListener("click", () => loadPage("/customers", 1));
+        document
+            .getElementById("rest-products")
+            .addEventListener("click", () => loadPage("/products", 1));
+        restPrev.addEventListener("click", () => loadPage(restPath, Math.max(1, restPage - 1)));
+        restNext.addEventListener("click", () => loadPage(restPath, Math.min(restPages, restPage + 1)));
 
         restChangeStatus.addEventListener("click", () => {
             const id = restOrderId.value;
@@ -457,8 +608,12 @@
                 restStatusText.textContent = "Укажите order id";
                 return;
             }
-            const path = "/orders/" + encodeURIComponent(id) + "/status/" + encodeURIComponent(status);
-            restRequest("POST", path);
+            const endpoint = STATUS_ENDPOINTS[status];
+            if (!endpoint) {
+                restStatusText.textContent = "Неизвестный статус";
+                return;
+            }
+            restRequest("POST", "/orders/" + encodeURIComponent(id) + "/" + endpoint);
         });
 
         let ws;

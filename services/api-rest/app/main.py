@@ -10,7 +10,14 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from .models import Base, Order
 from .database import engine, SessionLocal
-from .routes_orders import router as orders_router, STATUS_CREATED, change_status, emit_event
+from .routes_orders import (
+    router as orders_router,
+    STATUS_CREATED,
+    change_status,
+    emit_event,
+)
+from .routes_catalog import router as catalog_router
+from .pagination import PAGINATION_HEADERS
 from .websocket_manager import manager
 
 RESET_ORDERS = os.getenv("RESET_ORDERS_ON_START", "false").lower() == "true"
@@ -29,10 +36,7 @@ class HealthResponse(BaseModel):
     status: str
 
 
-app = FastAPI(
-    title="QA Kit REST API",
-    version="0.1.0"
-)
+app = FastAPI(title="QA Kit REST API", version="0.1.0")
 
 for _ in range(10):
     try:
@@ -52,6 +56,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=PAGINATION_HEADERS,
 )
 
 Instrumentator().instrument(app).expose(app)
@@ -154,11 +159,7 @@ async def orders_ws(websocket: WebSocket):
 
                 db = SessionLocal()
                 try:
-                    order = (
-                        db.query(Order)
-                        .filter(Order.id == order_id_int)
-                        .first()
-                    )
+                    order = db.query(Order).filter(Order.id == order_id_int).first()
                     if not order:
                         await websocket.send_text(
                             json.dumps(
@@ -232,11 +233,7 @@ async def orders_ws(websocket: WebSocket):
 
                 db = SessionLocal()
                 try:
-                    order = (
-                        db.query(Order)
-                        .filter(Order.id == order_id_int)
-                        .first()
-                    )
+                    order = db.query(Order).filter(Order.id == order_id_int).first()
                     if not order:
                         await websocket.send_text(
                             json.dumps(
@@ -280,3 +277,4 @@ async def orders_ws(websocket: WebSocket):
 
 
 app.include_router(orders_router)
+app.include_router(catalog_router)

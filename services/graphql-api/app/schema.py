@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from .db import SessionLocal, Base, engine
 from .models import Order
 
-
 STATUS_CREATED = "created"
 STATUS_PAID = "paid"
 STATUS_SHIPPED = "shipped"
@@ -36,11 +35,29 @@ class OrderType:
 @strawberry.type
 class Query:
     @strawberry.field
-    def orders(self) -> List[OrderType]:
+    def orders(self, page: int = 1, per_page: int = 100) -> List[OrderType]:
+        page = max(1, page)
+        per_page = min(max(1, per_page), 500)
         session = get_session()
         try:
-            items = session.query(Order).order_by(Order.id).all()
-            return [OrderType(id=o.id, customer=o.customer, status=o.status) for o in items]
+            items = (
+                session.query(Order)
+                .order_by(Order.id)
+                .offset((page - 1) * per_page)
+                .limit(per_page)
+                .all()
+            )
+            return [
+                OrderType(id=o.id, customer=o.customer, status=o.status) for o in items
+            ]
+        finally:
+            session.close()
+
+    @strawberry.field
+    def orders_count(self) -> int:
+        session = get_session()
+        try:
+            return session.query(Order).count()
         finally:
             session.close()
 
