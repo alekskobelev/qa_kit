@@ -1,3 +1,6 @@
 FROM nginx:1.29-alpine
 
-COPY public /usr/share/nginx/html
+COPY frontends/portal/public /usr/share/nginx/html
+COPY docs /usr/share/nginx/html/docs
+COPY services/grpc-service/proto /usr/share/nginx/html/proto/grpc
+COPY frontends/README.md /usr/share/nginx/html/frontends/README.md

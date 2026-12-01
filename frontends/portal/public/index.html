@@ -129,38 +129,74 @@
         }
 
         .intro-title {
+            margin: 0;
             font-size: 18px;
             font-weight: 600;
         }
 
-        .intro-text {
-            font-size: 14px;
+        .quick-steps {
+            display: grid;
+            gap: 10px;
+            margin: 0;
+            padding-left: 22px;
             color: var(--text-muted);
             line-height: 1.5;
         }
 
-        .intro-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
+        .quick-steps li::marker {
+            color: var(--accent);
+            font-weight: 700;
         }
 
-        .tag {
-            font-size: 11px;
-            padding: 4px 8px;
-            border-radius: 999px;
-            background: #f1f3fa;
-            border: 1px solid #e3e7f0;
+        .quick-steps a {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .intro-note {
+            margin: 0;
+            padding: 11px 13px;
+            border-radius: 12px;
+            background: var(--accent-soft);
             color: var(--text-muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .intro-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
         .sections-title {
             font-size: 13px;
             font-weight: 600;
-            margin-bottom: 4px;
+            margin: 0 0 4px;
             text-transform: uppercase;
             letter-spacing: 0.12em;
             color: var(--text-muted);
+        }
+
+        .endpoint {
+            display: inline-flex;
+            align-items: center;
+            overflow-wrap: anywhere;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #f7f8fc;
+            color: var(--text-main);
+            font-size: 12px;
+        }
+
+        .terminal-command {
+            padding: 10px;
+            border-radius: 10px;
+            background: #f3f5fa;
+            color: var(--text-main);
+            font-size: 12px;
+            overflow-wrap: anywhere;
         }
 
         .section-row {
@@ -303,38 +339,51 @@
                 <div class="logo">QA&nbsp;HACKING</div>
                 <div class="brand-text">
                     <div class="brand-title">QA Kit</div>
-                    <div class="brand-subtitle">Hands-on playground for mid-level QA</div>
+                    <div class="brand-subtitle">Практический стенд для тестирования API</div>
                 </div>
             </div>
             <div class="promo">
-                Практический стенд для тестировщиков: REST, gRPC, GraphQL, брокеры сообщений, логи, метрики и многое
-                другое.
+            API, базы данных, брокеры сообщений и наблюдаемость — в одном локальном стенде.
             </div>
         </header>
 
         <main>
-            <section class="intro">
-                <div class="intro-title">Как пользоваться</div>
-                <div class="intro-text">
-                    Запусти <code>docker compose up</code>, открой этот портал и переходи по ссылкам к нужным сервисам.
-                    Каждый блок стенда использует один или несколько сервисов снизу. Для перехвата трафика и работы с
-                    DevTools используй Playground.
-                </div>
-                <div class="intro-tags">
-                    <div class="tag">REST</div>
-                    <div class="tag">gRPC</div>
-                    <div class="tag">GraphQL</div>
-                    <div class="tag">WebSockets</div>
-                    <div class="tag">Kafka</div>
-                    <div class="tag">Kibana</div>
-                    <div class="tag">Prometheus</div>
-                    <div class="tag">Grafana</div>
-                    <div class="tag">Playground</div>
-                </div>
+            <section class="intro" aria-labelledby="quickstart-heading">
+                <h1 class="intro-title" id="quickstart-heading">Начните здесь</h1>
+                <ol class="quick-steps">
+                    <li>Запустите стенд: <code>docker compose up -d --build</code></li>
+                    <li>Проверьте контейнеры: <code>docker compose ps</code></li>
+                    <li>
+                        Откройте <a href="http://localhost:8091">Playground</a> и выполните <code>POST /orders</code> через REST
+                        или шаблон мутации GraphQL.
+                    </li>
+                    <li>Проверьте цепочку: topic <code>order_events</code> в Kafka UI → таблицу в PostgreSQL → логи в
+                        Kibana и метрики в Grafana.</li>
+                </ol>
+                <p class="intro-note">
+                    Ниже собраны ссылки на веб-интерфейсы и адреса сервисов без веб-страницы. Такие компоненты
+                    проверяйте через указанный клиент, протокол или команду.
+                </p>
+                <p class="intro-note">
+                    Если запускали только отдельные сервисы, Grafana и Prometheus включите отдельно:
+                    <code>docker compose up -d prometheus grafana</code>.
+                </p>
+                <nav class="intro-links" aria-label="Быстрые ссылки">
+                    <a class="link" href="http://localhost:8000/docs">REST / Swagger</a>
+                    <a class="link" href="http://localhost:8001/graphql">GraphQL</a>
+                    <a class="link" href="http://localhost:8081">Kafka UI</a>
+                    <a class="link" href="http://localhost:5601">Kibana</a>
+                    <a class="link" href="http://localhost:3000">Grafana</a>
+                    <a class="link" href="http://localhost:8090/docs/guides/start.md">Руководство</a>
+                </nav>
+                <p class="intro-note">
+                    Остановить контейнеры без удаления данных: <code>docker compose down</code>.
+                    Логи: <code>docker compose logs -f &lt;service&gt;</code>.
+                </p>
             </section>
 
-            <section>
-                <div class="sections-title">Core API</div>
+            <section aria-label="Каталог сервисов">
+                <h2 class="sections-title" id="api-heading">API и приложения</h2>
                 <div class="section-row">
                     <div class="card">
                         <div class="card-title">
@@ -345,9 +394,14 @@
                             Основное приложение: CRUD заказов, статусы, WebSockets.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:8000/docs" target="_blank">Swagger UI</a>
-                            <a class="link" href="http://localhost:8000/openapi.json" target="_blank">OpenAPI JSON</a>
-                            <a class="link" href="http://localhost:8000/health" target="_blank">/health</a>
+                            <a class="link" href="http://localhost:8000/docs" target="_blank"
+                                rel="noopener noreferrer">Swagger UI</a>
+                            <a class="link" href="http://localhost:8000/openapi.json" target="_blank"
+                                rel="noopener noreferrer">OpenAPI JSON</a>
+                            <a class="link" href="http://localhost:8000/health" target="_blank"
+                                rel="noopener noreferrer">Проверка</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/restapi.md">Как тестировать REST</a>
+                            <code class="endpoint">legacy WS: ws://localhost:8000/ws/orders</code>
                         </div>
                     </div>
 
@@ -360,64 +414,72 @@
                             Запросы и мутации для работы с заказами. Встроенный GraphiQL Playground.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:8001/graphql" target="_blank">GraphQL Playground</a>
-                            <a class="link" href="http://localhost:8001/health" target="_blank">/health</a>
+                            <a class="link" href="http://localhost:8001/graphql" target="_blank"
+                                rel="noopener noreferrer">GraphiQL</a>
+                            <a class="link" href="http://localhost:8001/health" target="_blank"
+                                rel="noopener noreferrer">Проверка</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/graphql.md">Как тестировать GraphQL</a>
                         </div>
                     </div>
 
                     <div class="card">
                         <div class="card-title">
-                            gRPC Service
+                            gRPC-сервис
                             <span class="chip">gRPC</span>
                         </div>
                         <div class="card-text">
-                            Методы GetOrder, CreateOrder, ChangeStatus. Используется в блоке по gRPC.
+                            GetOrder, CreateOrder и ChangeStatus. У gRPC нет веб-страницы: подключайтесь клиентом к
+                            порту 50051 по схеме ниже.
                         </div>
                         <div class="links">
-                            <a class="link"
-                                href="https://github.com/alekskobelev/qa_kit/tree/main/services/grpc-service/proto/order.proto"
-                                target="_blank">Proto schema</a>
-                            <span class="link" style="cursor:default;">Port: 50051</span>
+                            <a class="link" href="http://localhost:8090/proto/grpc/order.proto">Схема .proto</a>
+                            <code class="endpoint">localhost:50051</code>
                         </div>
                     </div>
                 </div>
 
                 <div class="section-row">
-    <!-- SOAP -->
-    <div class="card">
-        <div class="card-title">
-            SOAP Service
-            <span class="chip">SOAP</span>
-        </div>
-        <div class="card-text">
-            SOAP-эндпоинт для получения заказа. Подключается к той же базе данных заказов.
-        </div>
-        <div class="links">
-            <a class="link" href="http://localhost:8082/?wsdl" target="_blank">WSDL</a>
-        </div>
-    </div>
+            <div class="card">
+                <div class="card-title">
+                    SOAP-сервис
+                    <span class="chip">SOAP</span>
+                </div>
+                <div class="card-text">
+                    Получение заказа через SOAP. Откройте WSDL в браузере или добавьте его в SOAP-клиент.
+                </div>
+                <div class="links">
+                    <a class="link" href="http://localhost:8082/?wsdl" target="_blank"
+                        rel="noopener noreferrer">WSDL</a>
+                    <a class="link" href="http://localhost:8082/health" target="_blank"
+                        rel="noopener noreferrer">Проверка</a>
+                </div>
+            </div>
 
-    <!-- WebSockets -->
-    <div class="card">
-        <div class="card-title">
-            WebSocket Service
-            <span class="chip">WS</span>
+            <div class="card">
+                <div class="card-title">
+                    WebSocket-сервис
+                    <span class="chip">WS</span>
+                </div>
+                <div class="card-text">
+                    Каналы, broadcast и сценарии «одно сообщение → несколько ответов». Для отправки сообщений
+                    используйте Playground или WebSocket-клиент.
+                </div>
+                <div class="links">
+                    <a class="link" href="http://localhost:8002/docs" target="_blank"
+                        rel="noopener noreferrer">Swagger</a>
+                    <a class="link" href="http://localhost:8002/health" target="_blank"
+                        rel="noopener noreferrer">Проверка</a>
+                    <a class="link" href="http://localhost:8002/stats" target="_blank"
+                        rel="noopener noreferrer">Статистика</a>
+                    <a class="link" href="http://localhost:8091" target="_blank"
+                        rel="noopener noreferrer">Тестировать в Playground</a>
+                    <code class="endpoint">ws://localhost:8002/ws?channel=general</code>
+                </div>
+            </div>
         </div>
-        <div class="card-text">
-            Двусторонний real-time API: каналы, broadcast, учебные сценарии
-            «1 сообщение → несколько ответов».
-        </div>
-        <div class="links">
-            <a class="link" href="http://localhost:8002/health" target="_blank">/health</a>
-            <a class="link" href="http://localhost:8002/stats" target="_blank">/stats</a>
-            <a class="link" href="http://localhost:8002/docs" target="_blank">Swagger UI</a>
-            <a class="link" href="ws://localhost:8002/ws?channel=general" target="_blank">WS URL</a>
-        </div>
-    </div>
-</div>
 
 
-                <div class="sections-title">Data & Messaging</div>
+        <h2 class="sections-title" id="data-heading">База данных и сообщения</h2>
                 <div class="section-row">
                     <div class="card">
                         <div class="card-title">
@@ -425,59 +487,162 @@
                             <span class="chip">DB</span>
                         </div>
                         <div class="card-text">
-                            PostgreSQL 18 — основная база данных для сервисов заказов.
+                            Веб-интерфейса нет: подключайтесь из DBeaver или другого PostgreSQL-клиента.
+                            Для нового стенда используйте PostgreSQL 18.
                         </div>
                         <div class="links">
-                            <span class="link" style="cursor:default;">Host: localhost:15432</span>
-                            <span class="link" style="cursor:default;">DB: qa_kit, user: qa / qa</span>
+                            <code class="endpoint">127.0.0.1:15432</code>
+                            <code class="endpoint">qa_kit · qa / qa</code>
+                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Подключение в DBeaver</a>
                         </div>
                     </div>
 
                     <div class="card">
                         <div class="card-title">
-                            Kafka
-                            <span class="chip">UI</span>
+                            Redpanda / Kafka
+                            <span class="chip">Broker</span>
                         </div>
                         <div class="card-text">
-                            События заказов (`order_events`) и отдельного WebSocket-сервиса (`ws_events`).
+                            Брокер Kafka API. Внешний адрес для Kafka-клиента — localhost:9092, адрес внутри Compose — kafka:9092.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:8081" target="_blank">Kafka UI</a>
-                            <span class="link" style="cursor:default;">Bootstrap: kafka:9092</span>
+                            <a class="link" href="http://localhost:8081" target="_blank"
+                                rel="noopener noreferrer">Открыть Kafka UI</a>
+                            <code class="endpoint">localhost:9092</code>
+                            <a class="link" href="http://localhost:9644/v1/status/ready" target="_blank"
+                                rel="noopener noreferrer">Проверка брокера</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            Worker Kafka
+                            <span class="chip">Фоновый</span>
+                        </div>
+                        <div class="card-text">
+                            Читает события заказов из Kafka и записывает их в PostgreSQL. Веб-страницы нет.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
+                                rel="noopener noreferrer">Логи в Kibana</a>
+                            <code class="endpoint">docker compose logs -f worker-kafka</code>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            PostgreSQL 16
+                            <span class="chip">Только миграция</span>
+                        </div>
+                        <div class="card-text">
+                            Старый кластер запускается только по профилю миграции; обычно он выключен. Нужен для переноса
+                            существующих данных в PostgreSQL 18.
+                        </div>
+                        <div class="links">
+                            <code class="endpoint">127.0.0.1:15433</code>
+                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Инструкция миграции</a>
                         </div>
                     </div>
                 </div>
 
-                <div class="sections-title">Observability</div>
+                <h2 class="sections-title" id="observability-heading">Логи, метрики и ошибки</h2>
                 <div class="section-row">
                     <div class="card">
                         <div class="card-title">
+                            Elasticsearch
+                            <span class="chip">API поиска</span>
+                        </div>
+                        <div class="card-text">
+                            Индекс логов и API для поиска. Откройте корневой JSON-ответ или проверьте состояние кластера.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:9200" target="_blank"
+                                rel="noopener noreferrer">Elasticsearch API</a>
+                            <a class="link" href="http://localhost:9200/_cluster/health?pretty" target="_blank"
+                                rel="noopener noreferrer">Состояние кластера</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
                             Kibana
-                            <span class="chip">Logs</span>
+                            <span class="chip">Логи</span>
                         </div>
                         <div class="card-text">
                             Анализ логов, поиск запросов, визуализация ошибок и задержек. Логи контейнеров собирает
                             Filebeat.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:5601" target="_blank">Kibana UI</a>
+                            <a class="link" href="http://localhost:5601" target="_blank"
+                                rel="noopener noreferrer">Открыть Kibana</a>
+                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
+                                rel="noopener noreferrer">Поиск логов</a>
                         </div>
                     </div>
 
                     <div class="card">
                         <div class="card-title">
-                            Prometheus & Grafana
-                            <span class="chip">Metrics</span>
+                            Filebeat
+                            <span class="chip">Фоновый сборщик</span>
                         </div>
                         <div class="card-text">
-                            Метрики, дашборды и алерты для блоков по observability. Grafana логин: <code>admin /
-                                admin</code>.
+                            Собирает логи контейнеров и отправляет их в Elasticsearch. Отдельной страницы нет; просматривайте
+                            данные в Kibana.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:9090" target="_blank">Prometheus</a>
-                            <a class="link" href="http://localhost:3000" target="_blank">Grafana</a>
+                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
+                                rel="noopener noreferrer">Логи в Kibana</a>
+                            <code class="endpoint">docker compose logs -f filebeat</code>
                         </div>
                     </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            Prometheus и Grafana
+                            <span class="chip">Метрики</span>
+                        </div>
+                        <div class="card-text">
+                            Prometheus хранит и запрашивает метрики, Grafana показывает дашборды. Демо-вход Grafana:
+                            <code>admin / admin</code>.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:9090" target="_blank"
+                                rel="noopener noreferrer">Prometheus</a>
+                            <a class="link" href="http://localhost:9090/targets" target="_blank"
+                                rel="noopener noreferrer">Цели сбора</a>
+                            <a class="link" href="http://localhost:3000" target="_blank"
+                                rel="noopener noreferrer">Grafana</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            Node Exporter
+                            <span class="chip">Метрики хоста</span>
+                        </div>
+                        <div class="card-text">
+                            Отдаёт системные метрики для Prometheus. Это endpoint с текстовым форматом, не веб-панель.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:9100/metrics" target="_blank"
+                                rel="noopener noreferrer">Открыть метрики</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            cAdvisor
+                            <span class="chip">Метрики контейнеров</span>
+                        </div>
+                        <div class="card-text">
+                            Показывает сведения и метрики Docker-контейнеров.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:8083" target="_blank"
+                                rel="noopener noreferrer">Открыть cAdvisor</a>
+                        </div>
+                    </div>
+
                     <div class="card">
                         <div class="card-title">
                             Sentry
@@ -488,26 +653,45 @@
                             Локальный сервер Sentry в Compose не развёрнут.
                         </div>
                         <div class="links">
-                            <a class="link"
-                                href="https://github.com/alekskobelev/qa_kit/blob/main/frontends/README.md"
-                                target="_blank" rel="noopener noreferrer">Настройка</a>
+                            <a class="link" href="http://localhost:8090/frontends/README.md">Настройка</a>
                         </div>
                     </div>
                 </div>
 
-                <div class="sections-title">Tools & Playground</div>
+                <h2 class="sections-title" id="tools-heading">Интерфейсы и помощь</h2>
                 <div class="section-row">
                     <div class="card">
                         <div class="card-title">
-                            QA Playground
+                            API Playground
                             <span class="chip">DevTools</span>
                         </div>
                         <div class="card-text">
-                            Простая морда для REST, WebSocket и GraphQL. Открывай DevTools → Network и смотри все
-                            запросы и ответы.
+                            Отправляйте REST и GraphQL-запросы, подключайтесь к WebSocket и наблюдайте трафик во вкладке
+                            Network браузерных DevTools.
                         </div>
                         <div class="links">
-                            <a class="link" href="http://localhost:8091" target="_blank">Open Playground</a>
+                            <a class="link" href="http://localhost:8091" target="_blank"
+                                rel="noopener noreferrer">Открыть Playground</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/restapi.md">REST-инструкция</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/graphql.md">GraphQL-инструкция</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/websocket.md">WebSocket-инструкция</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            Портал сервисов
+                            <span class="chip">Навигация</span>
+                        </div>
+                        <div class="card-text">
+                            Эта страница — каталог сервисов и точка входа в локальный стенд. Рядом доступны инструкции
+                            по запуску и подключению к базе.
+                        </div>
+                        <div class="links">
+                            <a class="link" href="http://localhost:8090" target="_blank"
+                                rel="noopener noreferrer">Портал</a>
+                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Запуск и подключение</a>
+                            <a class="link" href="http://localhost:8090/frontends/README.md">README фронтенда</a>
                         </div>
                     </div>
                 </div>
@@ -515,15 +699,9 @@
         </main>
 
         <footer>
-            <div>QA Kit • автор и сопровождающий текущей редакции: <a class="footer-link" href="https://github.com/alekskobelev">alekskobelev</a></div>
+            <div>QA Kit • автор и сопровождающий текущей редакции: alekskobelev</div>
             <div>
-                <a class="footer-link" href="https://github.com/alekskobelev/qa_kit" target="_blank">
-                    Исходный код
-                </a>
-                &nbsp;·&nbsp;
-                <a class="footer-link"
-                    href="https://github.com/alekskobelev/qa_kit/blob/main/frontends/README.md" target="_blank"
-                    rel="noopener noreferrer">README фронтенда</a>
+                <a class="footer-link" href="http://localhost:8090/frontends/README.md">README фронтенда</a>
             </div>
         </footer>
     </div>

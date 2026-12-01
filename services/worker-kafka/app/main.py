@@ -4,7 +4,7 @@ import json
 import sentry_sdk
 
 from kafka import KafkaConsumer
-from kafka.errors import NoBrokersAvailable
+from kafka.errors import KafkaTimeoutError
 from sqlalchemy import create_engine, Column, Integer, String, DateTime, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -65,7 +65,7 @@ for _ in range(10):
             group_id="qa_worker",
         )
         break
-    except NoBrokersAvailable:
+    except KafkaTimeoutError:
         time.sleep(2)
 
 

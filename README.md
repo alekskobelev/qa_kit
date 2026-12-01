@@ -36,12 +36,17 @@ docker compose ps
 | gRPC | `localhost:50051` |
 | SOAP WSDL | http://localhost:8082/?wsdl |
 | Kafka UI (Redpanda) | http://localhost:8081 |
+| Kafka API (Redpanda) | `localhost:9092` |
+| Elasticsearch API | http://localhost:9200 |
 | Kibana | http://localhost:5601 |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
+| Node Exporter | http://localhost:9100/metrics |
+| cAdvisor | http://localhost:8083 |
 | PostgreSQL 18 | `127.0.0.1:15432` |
 
 Подробные параметры подключения к PostgreSQL, включая сохранение данных при переходе с версии 16, приведены в [руководстве по запуску](docs/guides/start.md).
+Фоновые Worker Kafka и Filebeat не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`. Полный каталог сервисов и порядок работы — в [README фронтенда](frontends/README.md).
 
 # 🧩 Структура проекта
 
@@ -75,7 +80,7 @@ qa_kit/
 | Категория | Технологии |
 |---|---|
 | Backend | Python 3.15, FastAPI, SQLAlchemy |
-| Messaging | Redpanda 26.2.2 (Kafka API), Kafka UI 0.7.2 |
+| Messaging | Redpanda 24.1.9 (Kafka API), Kafka UI 0.7.2 |
 | Database | PostgreSQL 18 |
 | API | REST, GraphQL, gRPC, SOAP, WebSocket |
 | Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 (опционально) |

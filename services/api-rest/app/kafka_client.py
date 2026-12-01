@@ -3,7 +3,7 @@ import time
 import json
 
 from kafka import KafkaProducer
-from kafka.errors import NoBrokersAvailable
+from kafka.errors import KafkaTimeoutError
 
 bootstrap_servers = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 
@@ -16,7 +16,7 @@ for _ in range(10):
             value_serializer=lambda v: json.dumps(v).encode("utf-8"),
         )
         break
-    except NoBrokersAvailable:
+    except KafkaTimeoutError:
         time.sleep(2)
 
 

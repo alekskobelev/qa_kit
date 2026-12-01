@@ -39,7 +39,7 @@ services:
       retries: 20
 
   kafka:
-    image: redpandadata/redpanda:v26.2.2
+    image: redpandadata/redpanda:v24.1.9
     container_name: qa_kafka
     command:
       - redpanda
@@ -103,7 +103,9 @@ services:
         condition: service_healthy
 
   portal:
-    build: ./frontends/portal
+    build:
+      context: .
+      dockerfile: frontends/portal/Dockerfile
     container_name: qa_portal
     depends_on:
       - api-rest
