@@ -1,7 +1,9 @@
+import os
 import time
 from concurrent import futures
 
 import grpc
+import sentry_sdk
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError
 
@@ -9,6 +11,11 @@ from . import db
 from .models import Order
 from . import order_pb2
 from . import order_pb2_grpc
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
 
 
 STATUS_CREATED = "created"
@@ -102,12 +109,18 @@ class OrderService(order_pb2_grpc.OrderServiceServicer):
 
 
 def serve():
+    last_error = None
     for _ in range(10):
         try:
             db.Base.metadata.create_all(bind=db.engine)
             break
-        except OperationalError:
+        except OperationalError as exc:
+            last_error = exc
             time.sleep(2)
+    else:
+        raise RuntimeError(
+            "PostgreSQL is unavailable after 10 startup attempts"
+        ) from last_error
 
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     order_pb2_grpc.add_OrderServiceServicer_to_server(OrderService(), server)

@@ -1,11 +1,18 @@
 import os
 import time
 import json
+import sentry_sdk
 
 from kafka import KafkaConsumer
 from kafka.errors import NoBrokersAvailable
-from sqlalchemy import create_engine, Column, Integer, String, DateTime, func
+from sqlalchemy import create_engine, Column, Integer, String, DateTime, func, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import declarative_base, sessionmaker
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
 
 database_url = os.getenv("DATABASE_URL")
 bootstrap_servers = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
@@ -21,6 +28,7 @@ class OrderEvent(Base):
     __tablename__ = "order_events"
 
     id = Column(Integer, primary_key=True)
+    event_id = Column(String, nullable=True, unique=True)
     type = Column(String, nullable=False)
     order_id = Column(Integer, nullable=False)
     customer = Column(String, nullable=False)
@@ -31,6 +39,14 @@ class OrderEvent(Base):
 for _ in range(10):
     try:
         Base.metadata.create_all(bind=engine)
+        with engine.begin() as connection:
+            connection.execute(text(
+                "ALTER TABLE order_events ADD COLUMN IF NOT EXISTS event_id VARCHAR"
+            ))
+            connection.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_order_events_event_id "
+                "ON order_events(event_id) WHERE event_id IS NOT NULL"
+            ))
         break
     except Exception:
         time.sleep(2)
@@ -55,13 +71,14 @@ for _ in range(10):
 
 def main():
     if consumer is None:
-        time.sleep(60)
-        return
+        raise RuntimeError("Kafka consumer did not become available")
     for message in consumer:
         data = message.value
         session = SessionLocal()
         try:
+            event_id = data.get("event_id")
             event = OrderEvent(
+                event_id=event_id,
                 type=data.get("type", ""),
                 order_id=data.get("order_id"),
                 customer=data.get("customer", ""),
@@ -69,8 +86,11 @@ def main():
             )
             session.add(event)
             session.commit()
+        except IntegrityError:
+            session.rollback()
         except Exception:
             session.rollback()
+            sentry_sdk.capture_exception()
         finally:
             session.close()
 

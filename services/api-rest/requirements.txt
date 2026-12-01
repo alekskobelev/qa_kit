@@ -1,7 +1,8 @@
-fastapi==0.115.0
-uvicorn[standard]==0.32.0
-pydantic==2.9.0
-SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10
-kafka-python==2.0.2
-prometheus-fastapi-instrumentator==7.1.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13
+kafka-python==3.0.13
+prometheus-fastapi-instrumentator==8.1.0
+sentry-sdk==3.0.2

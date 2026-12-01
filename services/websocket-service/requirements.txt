@@ -1,5 +1,6 @@
-fastapi==0.115.0
-uvicorn[standard]==0.30.6
-SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10
-kafka-python==2.0.2
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13
+kafka-python==3.0.13
+sentry-sdk==3.0.2

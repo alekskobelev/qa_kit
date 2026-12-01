@@ -1,5 +1,6 @@
 import os
 import json
+import uuid
 
 from typing import Optional
 
@@ -50,6 +51,7 @@ def get_order_or_404(order_id: int, db: Session) -> Order:
 
 def build_event_payload(event_type: str, order: Order) -> dict:
     return {
+        "event_id": str(uuid.uuid4()),
         "type": event_type,
         "order_id": order.id,
         "customer": order.customer,

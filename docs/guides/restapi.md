@@ -1,172 +1,94 @@
-# REST API: Инструкция
+# REST API
 
-Эта памятка поможет протестировать REST API учебного сервиса **QA Kit**. Здесь собраны все основные запросы, их примеры и ожидаемые ответы.
+REST API — сервис FastAPI, доступный по адресу `http://localhost:8000`.
 
----
+- Swagger UI: http://localhost:8000/docs
+- OpenAPI JSON сервера: http://localhost:8000/openapi.json
+- Статус API и соединения с PostgreSQL: http://localhost:8000/health
 
-## 1. Базовый URL
+`services/api-rest/openapi.json` — сохранённый OpenAPI-файл для работы офлайн. Runtime-схема по `/openapi.json` является актуальным контрактом сервера.
 
-Все запросы отправляются на:
+## Заказы
 
-```
-http://localhost:8000
-```
+### Создать заказ
 
-Документация (Swagger):
+`POST /orders`
 
-```
-http://localhost:8000/docs
-```
-
----
-
-# 📌 Основные REST ручки
-
-## 2. Проверка здоровья сервиса
-
-**GET /health**
-
-```
-GET http://localhost:8000/health
-```
-
-**Ответ:**
-
-```
-{"status": "ok"}
-```
-
----
-
-## 3. Создание заказа
-
-**POST /orders**
-
-**Запрос:**
-
-```
-POST http://localhost:8000/orders
-Content-Type: application/json
-
+```json
 {
-  "customer": "Yulia"
+  "customer": "Alex",
+  "customer_id": 1,
+  "comment": "Тестовый заказ"
 }
 ```
 
-**Ответ:**
+`customer` обязателен; `customer_id` и `comment` необязательны. Минимальный запрос:
 
-```
-{
-  "id": 1,
-  "customer": "Yulia",
-  "status": "created"
-}
+```json
+{"customer": "Alex"}
 ```
 
----
+Успешный ответ (HTTP 200) содержит `id`, `customer`, `status`, `customer_id`, `total_amount`, `currency` и `comment`. Новый заказ получает статус `created`; сумма по умолчанию `0`, валюта `RUB`.
 
-## 4. Получить список всех заказов
+### Получить заказ
 
-**GET /orders**
+`GET /orders/{order_id}`
 
-```
-GET http://localhost:8000/orders
-```
-
-**Ответ:**
-
-```
-[
-  {
-    "id": 1,
-    "customer": "Yulia",
-    "status": "created"
-  }
-]
-```
-
----
-
-## 5. Получить заказ по ID
-
-**GET /orders/{id}**
-
-```
+```http
 GET http://localhost:8000/orders/1
 ```
 
----
+Несуществующий заказ возвращает HTTP 404 с `{"detail":"Order not found"}`.
 
-# 📌 Управление статусами заказа
+### Список заказов
 
-Допустимые переходы:
+`GET /orders?page=1&per_page=100&status=created`
 
-* created → paid / cancelled
-* paid → shipped / cancelled
-* shipped → delivered
+Все параметры необязательны:
 
-## 6. Оплатить заказ
+- `page` — начиная с 1, по умолчанию `1`.
+- `per_page` — по умолчанию `100`, максимум `500`.
+- `status` — точный фильтр по статусу.
 
-**POST /orders/{id}/pay**
+Ответ — массив заказов. Информация о пагинации возвращается в заголовках `X-Total-Count`, `X-Page`, `X-Per-Page`, `X-Total-Pages`. Для пустого набора `X-Total-Pages` равен `1`; запрошенная страница выше последней нормализуется к последней странице.
 
-```
-POST http://localhost:8000/orders/1/pay
-```
+### Переходы статуса
 
-**Ответ:**
+Все действия — `POST /orders/{order_id}/{action}` без тела запроса:
 
-```
-{
-  "id": 1,
-  "customer": "Yulia",
-  "status": "paid"
-}
-```
+| Действие | Переход |
+|---|---|
+| `pay` | `created` → `paid` |
+| `ship` | `paid` → `shipped` |
+| `deliver` | `shipped` → `delivered` |
+| `cancel` | `created` или `paid` → `cancelled` |
 
----
+Например: `POST http://localhost:8000/orders/1/pay`.
 
-## 7. Отправить заказ
+Недопустимый переход возвращает HTTP 400, а неизвестный заказ — HTTP 404. Статусы конечные: из `delivered` и `cancelled` переходов нет.
 
-**POST /orders/{id}/ship**
+## Каталог
 
-```
-POST http://localhost:8000/orders/1/ship
-```
+`GET /customers?page=1&per_page=100` возвращает страницу клиентов с полями `id`, `name`, `email`, `city`, `segment`, `created_at`.
 
----
+`GET /products?page=1&per_page=100` возвращает страницу товаров с полями `id`, `sku`, `title`, `category`, `price`, `created_at`.
 
-## 8. Доставить заказ
+Оба списка используют те же ограничения пагинации и заголовки, что и `/orders`.
 
-**POST /orders/{id}/deliver**
+## Health и метрики
 
-```
-POST http://localhost:8000/orders/1/deliver
-```
+- `GET /health` выполняет запрос к PostgreSQL: `{"status":"ok"}` при доступности базы; HTTP 503 при её недоступности.
+- `GET /metrics` отдаёт метрики Prometheus.
 
----
+## События
 
-## 9. Отменить заказ
+При создании заказа и успешном изменении его статуса REST API публикует событие в Kafka-совместимый топик `order_events` и отправляет его подключённым клиентам legacy WebSocket `ws://localhost:8000/ws/orders`. Событие включает `event_id`, `type`, `order_id`, `customer` и `status`. Worker записывает события в таблицу `order_events`; детали формата приведены в [руководстве Kafka](kafka.md).
 
-**POST /orders/{id}/cancel**
+## Что проверять
 
-```
-POST http://localhost:8000/orders/1/cancel
-```
-
-### Ошибка при неправильном переходе
-
-```
-{
-  "detail": "Cannot change status from 'delivered' to 'paid'"
-}
-```
-
----
-
-# 🎓 Что можно протестировать
-
-* корректность CRUD запросов
-* статус-коды 200 / 400 / 404
-* изменения статуса заказа
-* соответствие REST ↔ WebSocket ↔ Kafka
-* автогенерацию схем в Swagger
+- позитивные и негативные сценарии CRUD и каталога;
+- границы и заголовки пагинации;
+- корректные и запрещённые переходы статусов;
+- коды 400, 404, 422 и 503;
+- согласованность состояния заказа в REST, GraphQL, SOAP и gRPC;
+- публикацию `order_events` и сохранение событий worker-ом.

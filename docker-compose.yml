@@ -1,22 +1,45 @@
-version: "3.8"
-
 services:
   postgres:
-    image: postgres:16
+    image: postgres:18
     container_name: qa_postgres
     environment:
       POSTGRES_USER: qa
       POSTGRES_PASSWORD: qa
       POSTGRES_DB: qa_kit
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     ports:
-      - "5432:5432"
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - postgres18_data:/var/lib/postgresql
+      - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa -d qa_kit"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  postgres16-migration:
+    image: postgres:16
+    container_name: qa_postgres16_migration
+    profiles:
+      - pg16-migration
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: qa
+      POSTGRES_DB: qa_kit
+    ports:
+      - "127.0.0.1:15433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa -d qa_kit"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   kafka:
-    image: redpandadata/redpanda:v24.1.9
+    image: redpandadata/redpanda:v26.2.2
     container_name: qa_kafka
     command:
       - redpanda
@@ -32,6 +55,11 @@ services:
     ports:
       - "9092:9092"
       - "9644:9644"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   api-rest:
     build: ./services/api-rest
@@ -40,13 +68,22 @@ services:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDER_TOPIC: order_events
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
       # false: не удаляем заказы при рестарте, иначе пропадут демо-данные
       RESET_ORDERS_ON_START: "false"
     depends_on:
-      - postgres
-      - kafka
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
 
   worker-kafka:
@@ -56,10 +93,14 @@ services:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDER_TOPIC: order_events
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
       RESET_ORDERS_ON_START: "true"
     depends_on:
-      - postgres
-      - kafka
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
 
   portal:
     build: ./frontends/portal
@@ -70,7 +111,7 @@ services:
       - "8090:80"
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2
     container_name: qa_kafka_ui
     depends_on:
       - kafka
@@ -85,24 +126,40 @@ services:
     build: ./services/grpc-service
     container_name: qa_grpc
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       PYTHONPATH: /app/app
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
       - "50051:50051"
     command: python -m app.server
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import socket; s=socket.create_connection((\"localhost\",50051),3); s.close()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   # ---------- SOAP ----------
   soap-service:
     build: ./services/soap-service
     container_name: qa_soap
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
       - "8082:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8080/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   # ---------- Elasticsearch + Kibana ----------
   elasticsearch:
@@ -129,7 +186,7 @@ services:
 
   # ---------- Prometheus + Grafana ----------
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: qa_prometheus
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
@@ -137,7 +194,7 @@ services:
       - "9090:9090"
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: qa_grafana
     depends_on:
       - prometheus
@@ -156,13 +213,13 @@ services:
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.13.1
     container_name: qa_node_exporter
     ports:
       - "9100:9100"
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: gcr.io/cadvisor/cadvisor:v0.61.1
     container_name: qa_cadvisor
     ports:
       - "8083:8080"
@@ -188,11 +245,19 @@ services:
     build: ./services/graphql-api
     container_name: qa_graphql
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
       - "8001:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   playground:
     build: ./frontends/playground
@@ -207,17 +272,27 @@ services:
     build: ./services/websocket-service
     container_name: qa_websocket
     depends_on:
-      - postgres
-      - kafka
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_WS_TOPIC: ws_events
       WS_DEFAULT_CHANNEL: general
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
       - "8002:8002"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8002/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
 volumes:
   postgres_data:
+  postgres18_data:
   es_data:
   grafana_data:

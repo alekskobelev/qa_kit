@@ -1,20 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 
 <head>
     <meta charset="utf-8">
-    <title>QA Kit Playground</title>
+    <title>QA Kit — Playground API</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Интерактивная площадка QA Kit для тестирования REST, GraphQL и WebSocket API.">
+    <meta name="theme-color" content="#f3f6fb">
     <style>
         :root {
-            --bg: #020617;
-            --card-bg: #0b1220;
-            --accent: #8b5cf6;
-            --accent-soft: rgba(139, 92, 246, 0.15);
-            --border: #1f2937;
-            --text: #e5e7eb;
-            --muted: #9ca3af;
-            --danger: #f97373;
+            color-scheme: light;
+            --bg: #f3f6fb;
+            --card-bg: #ffffff;
+            --accent: #5647d9;
+            --accent-soft: rgba(86, 71, 217, 0.1);
+            --border: #e1e7f0;
+            --text: #172033;
+            --muted: #5d6b80;
+            --danger: #b42318;
         }
 
         * {
@@ -24,23 +27,23 @@
         body {
             margin: 0;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: radial-gradient(circle at top, #111827, #020617 60%);
+            background: radial-gradient(circle at 10% 0%, #e8eaff, transparent 32%), var(--bg);
             color: var(--text);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: stretch;
-            padding: 24px 12px;
+            padding: 28px 20px;
         }
 
         .shell {
             width: 100%;
-            max-width: 1200px;
-            background: radial-gradient(circle at top, var(--accent-soft), rgba(15, 23, 42, 0.96));
-            border-radius: 20px;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.9);
-            padding: 18px 18px 20px;
+            max-width: 1360px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 24px;
+            border: 1px solid #ffffff;
+            box-shadow: 0 24px 70px rgba(31, 45, 80, 0.1);
+            padding: clamp(16px, 2.5vw, 30px);
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -52,6 +55,8 @@
             gap: 12px;
             align-items: center;
             flex-wrap: wrap;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
         }
 
         .brand {
@@ -61,15 +66,15 @@
         }
 
         .logo {
-            width: 130px;
+            width: 116px;
             height: 40px;
             border-radius: 999px;
-            background: radial-gradient(circle at 30% 20%, #f9fafb, #8b5cf6 45%, #4c1d95 85%);
+            background: linear-gradient(135deg, #292759, #5647d9);
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 600;
-            color: #210140;
+            color: #ffffff;
             letter-spacing: 0.06em;
             font-size: 13px;
             white-space: nowrap;
@@ -86,7 +91,7 @@
             font-weight: 600;
         }
 
-        .brand-sub {
+        .brand-subtitle {
             font-size: 12px;
             color: var(--muted);
         }
@@ -100,10 +105,16 @@
         main {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
+            gap: 16px;
         }
 
-        @media (max-width: 980px) {
+        @media (max-width: 1000px) {
+            main {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 680px) {
             main {
                 grid-template-columns: minmax(0, 1fr);
             }
@@ -111,12 +122,12 @@
 
         .card {
             background: var(--card-bg);
-            border-radius: 16px;
+            border-radius: 18px;
             border: 1px solid var(--border);
-            padding: 10px 11px;
+            padding: 18px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 12px;
         }
 
         .card-header {
@@ -127,33 +138,33 @@
         }
 
         .card-title {
-            font-size: 13px;
+            font-size: 15px;
             font-weight: 600;
         }
 
         .chip {
             font-size: 11px;
-            padding: 2px 6px;
+            padding: 4px 8px;
             border-radius: 999px;
-            border: 1px solid rgba(148, 163, 184, 0.8);
+            border: 1px solid #d8deea;
             color: var(--muted);
         }
 
         .card-text {
-            font-size: 12px;
+            font-size: 13px;
             color: var(--muted);
-            line-height: 1.4;
+            line-height: 1.55;
         }
 
         .field {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
             margin-top: 4px;
         }
 
         .field label {
-            font-size: 11px;
+            font-size: 12px;
             color: var(--muted);
         }
 
@@ -162,46 +173,57 @@
         select {
             width: 100%;
             border-radius: 10px;
-            border: 1px solid var(--border);
-            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #d5dce8;
+            background: #ffffff;
             color: var(--text);
-            padding: 6px 7px;
-            font-size: 12px;
+            padding: 9px 10px;
+            font-size: 13px;
             font-family: inherit;
         }
 
         textarea {
-            min-height: 120px;
+            min-height: 148px;
             resize: vertical;
         }
 
         .row {
             display: flex;
-            gap: 6px;
-            margin-top: 6px;
+            gap: 8px;
+            margin-top: 8px;
             flex-wrap: wrap;
         }
 
         button {
             border-radius: 999px;
-            border: 1px solid rgba(129, 140, 248, 0.9);
-            background: rgba(129, 140, 248, 0.12);
+            border: 1px solid #d5dce8;
+            background: #ffffff;
             color: var(--text);
-            font-size: 12px;
-            padding: 5px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 12px;
             cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
         }
 
         button.primary {
             background: var(--accent);
             border-color: transparent;
-            color: #020617;
+            color: #ffffff;
         }
 
         button.danger {
-            border-color: rgba(248, 113, 113, 0.9);
-            background: rgba(248, 113, 113, 0.12);
+            border-color: #f2c5c1;
+            background: #fff6f5;
             color: var(--danger);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: var(--accent);
+        }
+
+        button.primary:hover:not(:disabled) {
+            background: #4234c0;
         }
 
         button:disabled {
@@ -213,11 +235,12 @@
             margin-top: 6px;
             border-radius: 10px;
             border: 1px solid var(--border);
-            background: rgba(15, 23, 42, 0.8);
-            padding: 6px 7px;
+            background: #111827;
+            color: #e5e7eb;
+            padding: 12px;
             font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-            font-size: 11px;
-            max-height: 260px;
+            font-size: 12px;
+            max-height: 320px;
             overflow: auto;
             white-space: pre-wrap;
             word-break: break-word;
@@ -229,7 +252,7 @@
             gap: 6px;
             margin-top: 6px;
             flex-wrap: wrap;
-            font-size: 11px;
+            font-size: 12px;
             color: var(--muted);
         }
 
@@ -238,21 +261,21 @@
         }
 
         .pager-label {
-            font-size: 11px;
+            font-size: 12px;
             color: var(--muted);
         }
 
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 11px;
+            font-size: 12px;
             font-family: inherit;
         }
 
         .data-table th,
         .data-table td {
-            border-bottom: 1px solid var(--border);
-            padding: 2px 6px;
+            border-bottom: 1px solid #334155;
+            padding: 7px 9px;
             text-align: left;
             white-space: nowrap;
         }
@@ -260,8 +283,8 @@
         .data-table th {
             position: sticky;
             top: 0;
-            background: #0b1220;
-            color: var(--muted);
+            background: #1f2937;
+            color: #f3f4f6;
             font-weight: 600;
         }
 
@@ -286,7 +309,7 @@
         }
 
         .status-indicator.ok {
-            color: #4ade80;
+            color: #15803d;
         }
 
         .status-indicator.err {
@@ -307,6 +330,62 @@
             color: var(--accent);
             text-decoration: none;
         }
+
+        input:focus-visible,
+        textarea:focus-visible,
+        select:focus-visible,
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid rgba(86, 71, 217, 0.32);
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 0;
+            }
+
+            .shell {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+
+            .brand {
+                align-items: flex-start;
+            }
+
+            .logo {
+                width: 98px;
+                font-size: 11px;
+            }
+
+            .card {
+                padding: 14px;
+            }
+
+            .card-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .chip {
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+
+            footer {
+                flex-direction: column;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 
@@ -317,7 +396,7 @@
                 <div class="logo">QA&nbsp;HACKING</div>
                 <div class="brand-text">
                     <div class="brand-title">QA Kit</div>
-                    <div class="brand-subtitle">Hands-on playground for mid-level QA</div>
+                    <div class="brand-subtitle">Рабочая площадка для тестирования API</div>
                 </div>
             </div>
             <div class="hint">
@@ -337,7 +416,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="rest-customer">Customer</label>
+                    <label for="rest-customer">Клиент</label>
                     <input id="rest-customer" type="text" placeholder="Имя клиента">
                 </div>
 
@@ -366,7 +445,7 @@
                         <option value="delivered">delivered</option>
                         <option value="cancelled">cancelled</option>
                     </select>
-                    <button id="rest-change-status">Change status</button>
+                    <button id="rest-change-status">Изменить статус</button>
                 </div>
 
                 <div class="status">
@@ -380,30 +459,30 @@
             <section class="card" id="ws-card">
                 <div class="card-header">
                     <div class="card-title">WebSocket</div>
-                    <div class="chip">ws://localhost:8000/ws/orders</div>
+                    <div class="chip">ws://localhost:8002/ws?channel=general</div>
                 </div>
                 <div class="card-text">
                     Двусторонний канал: команды и события. Можно отправлять JSON и смотреть ответы и broadcast.
                 </div>
 
                 <div class="row">
-                    <button class="primary" id="ws-connect">Connect</button>
-                    <button id="ws-disconnect">Disconnect</button>
-                    <button id="ws-ping">Ping</button>
+                    <button class="primary" id="ws-connect">Подключить</button>
+                    <button id="ws-disconnect">Отключить</button>
+                    <button id="ws-ping">Проверить связь</button>
                 </div>
 
                 <div class="field">
                     <label for="ws-payload">Payload (JSON)</label>
-                    <textarea id="ws-payload">{ "action": "create_order", "customer": "Yulia" }</textarea>
+                    <textarea id="ws-payload">{ "action": "echo", "payload": {"text": "hello"}, "request_id": "r-playground-1" }</textarea>
                 </div>
 
                 <div class="row">
-                    <button id="ws-send">Send JSON</button>
-                    <button class="danger" id="ws-clear-log">Clear log</button>
+                    <button id="ws-send">Отправить JSON</button>
+                    <button class="danger" id="ws-clear-log">Очистить журнал</button>
                 </div>
 
                 <div class="status">
-                    <span id="ws-status-text">Disconnected</span>
+                    <span id="ws-status-text">Не подключено</span>
                     <span id="ws-status-state" class="status-indicator err">●</span>
                 </div>
 
@@ -420,7 +499,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="gql-query">GraphQL query</label>
+                    <label for="gql-query">GraphQL-запрос</label>
                     <textarea id="gql-query">query {
   orders {
     id
@@ -431,13 +510,13 @@
                 </div>
 
                 <div class="field">
-                    <label for="gql-variables">Variables (JSON, опционально)</label>
+                    <label for="gql-variables">Переменные (JSON, необязательно)</label>
                     <textarea id="gql-variables">{}</textarea>
                 </div>
 
                 <div class="row">
-                    <button class="primary" id="gql-run">Run</button>
-                    <button id="gql-fill-create">Template: createOrder</button>
+                    <button class="primary" id="gql-run">Выполнить</button>
+                    <button id="gql-fill-create">Шаблон: createOrder</button>
                 </div>
 
                 <div class="status">
@@ -451,7 +530,12 @@
 
         <footer>
             <div>QA Kit • Playground для экспериментов с трафиком</div>
-            <div><a href="http://localhost:8090" target="_blank">Portal</a></div>
+            <div>
+                <a href="http://localhost:8090" target="_blank" rel="noopener noreferrer">Портал</a>
+                &nbsp;·&nbsp;
+                <a href="https://github.com/alekskobelev/qa_kit/blob/main/frontends/README.md" target="_blank"
+                    rel="noopener noreferrer">README фронтенда</a>
+            </div>
         </footer>
     </div>
 
@@ -628,7 +712,7 @@
         const wsStatusState = document.getElementById("ws-status-state");
 
         function wsSetState(connected) {
-            wsStatusText.textContent = connected ? "Connected" : "Disconnected";
+            wsStatusText.textContent = connected ? "Подключено" : "Не подключено";
             wsStatusState.textContent = "●";
             wsStatusState.className = "status-indicator " + (connected ? "ok" : "err");
             wsConnectBtn.disabled = connected;
@@ -645,7 +729,7 @@
 
         wsConnectBtn.addEventListener("click", () => {
             if (ws && ws.readyState === WebSocket.OPEN) return;
-            ws = new WebSocket("ws://localhost:8000/ws/orders");
+            ws = new WebSocket("ws://localhost:8002/ws?channel=general");
             wsSetState(false);
             ws.addEventListener("open", () => {
                 wsSetState(true);

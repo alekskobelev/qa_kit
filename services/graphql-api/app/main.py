@@ -1,11 +1,19 @@
 import os
+import sentry_sdk
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from strawberry.fastapi import GraphQLRouter
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from .schema import schema
+from .db import SessionLocal
+from sqlalchemy import text
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
 
 app = FastAPI(
     title="QA Kit GraphQL API",
@@ -34,4 +42,14 @@ app.include_router(graphql_app, prefix="/graphql")
 
 @app.get("/health")
 async def health():
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="PostgreSQL is unavailable",
+        ) from exc
+    finally:
+        db.close()
     return {"status": "ok"}

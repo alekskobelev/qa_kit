@@ -1,6 +1,7 @@
-fastapi==0.115.0
-uvicorn[standard]==0.32.0
-SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10
-strawberry-graphql[fastapi]==0.214.0
-prometheus-fastapi-instrumentator==7.0.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13
+strawberry-graphql[fastapi]==0.343.1
+prometheus-fastapi-instrumentator==8.1.0
+sentry-sdk==3.0.2

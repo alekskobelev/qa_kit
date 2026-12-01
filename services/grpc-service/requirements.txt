@@ -1,5 +1,6 @@
-grpcio==1.76.0
-grpcio-tools==1.76.0
-protobuf==6.33.0
-SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10
+grpcio==1.86.0
+grpcio-tools==1.86.0
+protobuf==7.36.2
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13
+sentry-sdk==3.0.2

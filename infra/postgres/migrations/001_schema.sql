@@ -64,6 +64,16 @@ CREATE TABLE IF NOT EXISTS payments (
     paid_at     TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS order_events (
+    id         SERIAL PRIMARY KEY,
+    event_id   TEXT UNIQUE,
+    type       TEXT NOT NULL,
+    order_id   INTEGER NOT NULL,
+    customer   TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE INDEX IF NOT EXISTS idx_orders_status      ON orders (status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at  ON orders (created_at);
 CREATE INDEX IF NOT EXISTS idx_order_items_order  ON order_items (order_id);

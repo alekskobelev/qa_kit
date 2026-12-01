@@ -22,5 +22,5 @@ for _ in range(10):
 
 def publish(topic: str, value: dict):
     if producer is None:
-        return
-    producer.send(topic, value)
+        raise RuntimeError("Kafka producer is unavailable")
+    producer.send(topic, value).get(timeout=5)

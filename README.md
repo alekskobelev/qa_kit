@@ -1,71 +1,70 @@
-# 🧪 QA Kit — локальная учебная лаборатория для миддл-тестировщиков
+# QA Kit — локальная лаборатория для тестирования API
 
-**QA Kit** — это полностью локальный, Docker-based стенд для обучения миддл-тестировщиков современным технологиям. Создан специально для курса **«Инженер по тестированию Middle»** от Юлии Горшковой.
+QA Kit — локальный Docker Compose стенд для практики тестирования API, очередей сообщений, баз данных и наблюдаемости. Стек включает Python-сервисы, PostgreSQL 18, Redpanda и два статических веб-интерфейса.
 
-Студент разворачивает лабораторию одной командой и получает доступ к мини-инфраструктуре, максимально приближённой к реальной:
-
-* REST API (CRUD + статусные переходы)
-* WebSockets
-* gRPC
-* GraphQL
-* PostgreSQL
-* Kafka
-* Kibana (логи)
-* Prometheus / Grafana (метрики)
-* Jaeger (трейсинг)
-* API Gateway (rate limiting)
-* Два вспомогательных фронтенда
-
-Все сервисы запускаются внутри Docker и полностью изолированы — ничего не требуется устанавливать на компьютер.
+Используйте стенд для учебных и локальных тестов. Он содержит демонстрационные учётные данные и не предназначен для production-развёртывания.
 
 <p align="center">
   <img src="promo.png" alt="QA Kit Promo" style="width:100%; max-width:980px; border-radius:12px;">
 </p>
 ---
 
-## 🔥 Где обучаться на Middle QA Engineer
+# Быстрый старт
 
-QA Kit — учебный стенд, который используется в полном курсе подготовки Middle QA.
+[Руководство по запуску](docs/guides/start.md) · [REST](docs/guides/restapi.md) · [GraphQL](docs/guides/graphql.md) · [Kafka](docs/guides/kafka.md) · [WebSocket](docs/guides/websocket.md) · [OpenAPI](services/api-rest/openapi.json)
 
-### 🇷🇺 Курс с оплатой в рублях
-[https://ermita.one/courses/inzhener-po-testirovaniju-middle/](https://ermita.one/courses/inzhener-po-testirovaniju-middle/)
+Клонируйте репозиторий и запустите стенд из его корня:
 
-### 🇪🇺 Курс с оплатой в евро
-[https://gradebuilder.tech/courses/inzhener-po-testirovaniju-middle/](https://gradebuilder.tech/courses/inzhener-po-testirovaniju-middle/)
+```powershell
+git clone https://github.com/alekskobelev/qa_kit.git
+cd qa_kit
+docker compose up -d --build
+docker compose ps
+```
 
-### 📣 Telegram-канал проекта
-[https://t.me/qahacking](https://t.me/qahacking)
+Для старого стенда с PostgreSQL 16 перед обычным запуском перенесите данные по инструкции в руководстве по запуску.
 
----
+## Сервисы и локальные адреса
 
-# 🚀 Быстрый старт
+| Компонент | Адрес |
+|---|---|
+| Портал | http://localhost:8090 |
+| Playground | http://localhost:8091 |
+| REST API / Swagger | http://localhost:8000 / http://localhost:8000/docs |
+| GraphQL / GraphiQL | http://localhost:8001/graphql |
+| WebSocket service | http://localhost:8002/docs · `ws://localhost:8002/ws?channel=general` |
+| gRPC | `localhost:50051` |
+| SOAP WSDL | http://localhost:8082/?wsdl |
+| Kafka UI (Redpanda) | http://localhost:8081 |
+| Kibana | http://localhost:5601 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+| PostgreSQL 18 | `127.0.0.1:15432` |
 
-[Инструкция](https://github.com/yugoru/qa_kit/blob/main/docs/guides/start.md)
+Подробные параметры подключения к PostgreSQL, включая сохранение данных при переходе с версии 16, приведены в [руководстве по запуску](docs/guides/start.md).
 
 # 🧩 Структура проекта
 
 ```
 qa_kit/
-│
-├── services/                # Бэкенд-сервисы
-│   ├── api-rest/            # FastAPI: REST + WebSockets
-│   ├── grpc-service/        # gRPC микросервис
-│   ├── graphql-service/     # GraphQL API
-│   ├── mock-service/        # WireMock внешних сервисов
-│   └── worker-kafka/        # Kafka consumer
-│
+├── services/
+│   ├── api-rest/            # FastAPI: REST и legacy WS /ws/orders
+│   ├── graphql-api/         # Strawberry GraphQL
+│   ├── grpc-service/        # gRPC
+│   ├── soap-service/        # SOAP
+│   ├── websocket-service/   # Каналы, broadcast и WS JSON-протокол
+│   └── worker-kafka/        # Kafka consumer и журнал order_events
 ├── frontends/
-│   ├── portal/              # Фронтенд №1: навигация по сервисам
-│   └── playground/          # Фронтенд №2: UI для ручных запросов
-│
-├── infra/                   # Инструменты наблюдаемости и инфраструктура
-│   ├── postgres/
-│   ├── kafka/
-│   ├── elasticsearch/
-│   ├── kibana/
+│   ├── README.md            # Как устроены и обновляются интерфейсы
+│   ├── portal/              # Ссылки на сервисы
+│   └── playground/          # REST, GraphQL и отдельный WebSocket UI
+├── infra/
+│   ├── postgres/migrations/ # Инициализация схемы и demo-данных
+│   ├── prometheus/
 │   ├── grafana/
-│   └── jaeger/
-│
+│   └── filebeat/
+├── docs/guides/             # Руководства по API и запуску
+├── tests/                   # Smoke-тесты
 └── docker-compose.yml
 ```
 
@@ -73,31 +72,27 @@ qa_kit/
 
 # 🛠 Используемые технологии
 
-| Категория     | Технологии                                         |
-| ------------- | -------------------------------------------------- |
-| Backend       | FastAPI, SQLAlchemy, Python 3.11                   |
-| Messaging     | Kafka (RabbitMQ позже)                             |
-| Databases     | PostgreSQL, Redis, MongoDB (будет позже)           |
-| API           | REST, GraphQL, gRPC, WebSockets                    |
-| Observability | Kibana, Elasticsearch, Prometheus, Grafana, Jaeger |
-| Mocking       | WireMock                                           |
-| Gateway       | Traefik / Kong                                     |
-| Frontend      | Минималистичные HTML/JS-интерфейсы                 |
+| Категория | Технологии |
+|---|---|
+| Backend | Python 3.15, FastAPI, SQLAlchemy |
+| Messaging | Redpanda 26.2.2 (Kafka API), Kafka UI 0.7.2 |
+| Database | PostgreSQL 18 |
+| API | REST, GraphQL, gRPC, SOAP, WebSocket |
+| Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 (опционально) |
+| Frontend | Статические HTML/CSS/JavaScript, Nginx 1.29 |
+
+Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.15 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0 — последнюю опубликованную версию библиотеки; совместимость этой legacy-зависимости с Python 3.15 требует проверки. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
 
 ---
 
 # 📦 Возможности API (на текущий момент)
 
 * Создание заказа (`POST /orders`)
-* Получение заказа (`GET /orders/{id}`)
-* Список заказов (`GET /orders`)
-* Статусные переходы:
-
-  * `/pay`
-  * `/ship`
-  * `/deliver`
-  * `/cancel`
-* Бизнес-ограничения переходов (state machine)
+* Заказы: `POST/GET /orders`, `GET /orders/{order_id}`
+* Переходы: `POST /orders/{order_id}/pay|ship|deliver|cancel`
+* Каталог: `GET /customers`, `GET /products`
+* Пагинация: `page`, `per_page` (до 500), pagination response headers
+* REST-события заказов публикуются в `order_events`; worker записывает их в таблицу `order_events`
 
 ---
 
@@ -111,12 +106,14 @@ qa_kit/
 
 ---
 
-#  Автор проекта
+# Авторство и поддержка
 
-**Юлия Горшкова** —  15+ лет в IT · QA Lead · архитектор тестовых систем. Обучаю QA инженеров.
+**Автор и сопровождающий текущей редакции:** [alekskobelev](https://github.com/alekskobelev).
+
+**Исходная версия проекта и учебные материалы:** [Юлия Горшкова / yugoru](https://github.com/yugoru/qa_kit). Исходная атрибуция сохранена; этот репозиторий содержит последующие изменения и документацию текущей редакции.
 
 ---
 
 # ⭐ Поддержка
 
-Если проект оказался вам полезен — поставьте ⭐ на GitHub. Это помогает другим находить проект и развивать его дальше.
+Если проект оказался вам полезен — поставьте ⭐ на [GitHub](https://github.com/alekskobelev/qa_kit). Это помогает другим находить проект и развивать его дальше.

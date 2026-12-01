@@ -1,152 +1,69 @@
-# Kafka / Redpanda: Инструкция
+# Kafka API на Redpanda
 
-Эта памятка объясняет, как работать с Kafka (в нашем проекте — Redpanda), как смотреть сообщения, какие топики используются и как тестировать события.
+В Docker Compose Kafka broker реализован Redpanda. Внутренний bootstrap-адрес для сервисов — `kafka:9092`; с хоста доступен порт `localhost:9092`. Kafka UI: http://localhost:8081.
 
-Сервис Kafka уже встроен в docker-compose и поднимается автоматически.
+## Топики
 
----
+В проекте используются два топика с разными источниками событий:
 
-# 📍 1. Где доступен Kafka UI
+| Топик | Источник | Обработка |
+|---|---|---|
+| `order_events` | REST API и legacy WebSocket на `8000/ws/orders` | `worker-kafka` сохраняет события в таблицу PostgreSQL `order_events` |
+| `ws_events` | Отдельный WebSocket service на `8002` | Публикация событий WebSocket; отдельный consumer в Compose не настроен |
 
-После запуска:
+Не путайте WebSocket endpoints: сервис на `8000` обрабатывает команды заказов, сервис на `8002` — каналы, broadcast и учебный JSON-протокол.
 
-```
-docker compose up
-```
+## Формат событий заказов
 
-Интерфейс Kafka UI доступен по адресу:
+`POST /orders` создаёт событие типа `order_created`; успешный переход статуса — `order_status_changed`. Пример:
 
-```
-http://localhost:8081
-```
-
-Это удобная панель, где можно:
-
-* смотреть топики
-* читать сообщения
-* смотреть ключи, оффсеты и партиции
-* смотреть consumer groups
-
----
-
-# 📌 2. Какой топик используется
-
-Наш сервис использует один основной топик:
-
-```
-order_events
-```
-
-Туда отправляются события из API:
-
-* order_created
-* order_status_changed
-
----
-
-# 📤 3. Какие сообщения приходят в Kafka
-
-Все сообщения — JSON.
-
-## Пример события о создании заказа
-
-```
+```json
 {
+  "event_id": "уникальный UUID",
   "type": "order_created",
   "order_id": 1,
-  "customer": "Yulia",
+  "customer": "Alex",
   "status": "created"
 }
 ```
 
-## Пример события об изменении статуса
+Для перехода статуса меняются `type` и `status`; остальные показанные поля сохраняются. Consumer группы `qa_worker` читает `order_events` с `auto_offset_reset=earliest`. Таблица хранит `event_id`, тип, ID заказа, клиента, статус и время приёма. Уникальность `event_id` защищает от повторной записи одного и того же события.
 
-```
-{
-  "type": "order_status_changed",
-  "order_id": 1,
-  "customer": "Yulia",
-  "status": "paid"
-}
-```
+## Создать события
 
----
+Отправьте запросы в REST API:
 
-# 🔍 4. Как смотреть сообщения в Kafka UI
-
-В интерфейсе:
-
-1. Открой **Topics**
-2. Выбери **order_events**
-3. Нажми **Messages**
-4. Там появятся все события, которые вы отправили через REST или WebSocket.
-
----
-
-# 🧪 5. Как сгенерировать события
-
-Сообщения попадают в Kafka при вызове этих REST-ручек:
-
-### Создание заказа
-
-```
+```http
 POST http://localhost:8000/orders
-{
-  "customer": "Yulia"
-}
+Content-Type: application/json
+
+{"customer": "Alex"}
 ```
 
-### Изменение статуса
+Для последовательно успешных переходов используйте `POST /orders/{id}/pay`, затем `/ship`, затем `/deliver`. Для отмены используйте `/cancel` из `created` или `paid`.
 
-```
-POST http://localhost:8000/orders/1/pay
-POST http://localhost:8000/orders/1/ship
-POST http://localhost:8000/orders/1/deliver
-POST http://localhost:8000/orders/1/cancel
-```
+Legacy WebSocket `ws://localhost:8000/ws/orders` также поддерживает `create_order` и `change_status`; формат команд описан в [руководстве WebSocket](websocket.md).
 
-Или через WebSocket командой:
+## Посмотреть сообщения
 
-### WebSocket create_order
+В Kafka UI откройте нужный топик и его сообщения. Для CLI:
 
-```
-{"action": "create_order", "customer": "Yulia"}
-```
-
-### WebSocket change_status
-
-```
-{"action": "change_status", "order_id": 1, "status": "paid"}
-```
-
-После выполнения — зайдите в Kafka UI и обновите сообщения.
-
----
-
-# 🧰 6. Как использовать CLI (дополнительно)
-
-Если студент хочет проверить Kafka из терминала, можно использовать `rpk`, встроенный в Redpanda.
-
-Команда выполняется **внутри контейнера**:
-
-```
+```powershell
 docker exec -it qa_kafka rpk topic list
-```
-
-Показать сообщения:
-
-```
 docker exec -it qa_kafka rpk topic consume order_events -n 10
+docker exec -it qa_kafka rpk topic consume ws_events -n 10
 ```
 
----
+Чтобы проверить запись worker-а, запросите базу:
 
-# 🎓 7. Что можно протестировать
+```powershell
+docker compose exec postgres psql -U qa -d qa_kit -c "SELECT event_id, type, order_id, status, created_at FROM order_events ORDER BY id DESC LIMIT 10;"
+```
 
-* приходят ли события в Kafka
-* формат сообщений
-* порядок событий
-* корректность переходов статусов
-* консистентность REST ↔ WS ↔ Kafka ↔ DB
-* задержки и lag (в UI видно в разделе consumer groups)
+## Что проверять
 
+- появление события при создании/изменении заказа;
+- поля и уникальный `event_id`;
+- порядок и количество событий;
+- сохранение событий из `order_events` worker-ом;
+- отсутствие ожидания consumer для `ws_events` — он не входит в текущий Compose.

@@ -1,5 +1,7 @@
 import os
 import time
+import sentry_sdk
+from sentry_sdk.integrations.wsgi import SentryWsgiMiddleware
 from wsgiref.simple_server import make_server
 
 from spyne import Application, rpc, ServiceBase, Integer, Unicode
@@ -10,6 +12,11 @@ from spyne.server.wsgi import WsgiApplication
 from sqlalchemy import create_engine, Column, Integer as SAInteger, String
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.exc import OperationalError
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
 
 
 database_url = os.getenv("DATABASE_URL")
@@ -58,12 +65,18 @@ class OrderSoapService(ServiceBase):
             session.close()
 
 
+last_database_error = None
 for _ in range(10):
     try:
         Base.metadata.create_all(bind=engine)
         break
-    except OperationalError:
+    except OperationalError as exc:
+        last_database_error = exc
         time.sleep(2)
+else:
+    raise RuntimeError(
+        "PostgreSQL is unavailable after 10 startup attempts"
+    ) from last_database_error
 
 
 soap_app = Application(
@@ -73,10 +86,31 @@ soap_app = Application(
     out_protocol=Soap11(),
 )
 
-wsgi_app = WsgiApplication(soap_app)
+wsgi_app = SentryWsgiMiddleware(WsgiApplication(soap_app))
+
+
+class HealthAwareWSGI:
+    def __init__(self, application):
+        self.application = application
+
+    def __call__(self, environ, start_response):
+        if environ.get("PATH_INFO") == "/health" and environ.get("REQUEST_METHOD") == "GET":
+            body = b'{"status":"ok"}'
+            start_response(
+                "200 OK",
+                [
+                    ("Content-Type", "application/json"),
+                    ("Content-Length", str(len(body))),
+                ],
+            )
+            return [body]
+        return self.application(environ, start_response)
+
+
+health_aware_wsgi_app = HealthAwareWSGI(wsgi_app)
 
 
 if __name__ == "__main__":
-    server = make_server("0.0.0.0", 8080, wsgi_app)
+    server = make_server("0.0.0.0", 8080, health_aware_wsgi_app)
     print("SOAP service started on :8080 (/)")
     server.serve_forever()

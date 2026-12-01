@@ -1,77 +1,45 @@
-# QA Kit — GraphQL API: инструкция
+# GraphQL API
 
-Этот сервис — учебный GraphQL API для работы с заказами в QA Kit.
-Он построен на FastAPI + Strawberry и использует общую базу данных заказов (PostgreSQL).
+Сервис построен на FastAPI и Strawberry и читает/изменяет заказы в общей базе PostgreSQL.
 
----
+- GraphQL endpoint и GraphiQL: http://localhost:8001/graphql
+- Health: http://localhost:8001/health
 
-## 1) Где находится сервис
+Стандартные GraphQL имена полей — camelCase. Strawberry автоматически преобразует имена Python `orders_count`, `create_order` и `change_status` в `ordersCount`, `createOrder` и `changeStatus`.
 
-* **GraphQL endpoint:** `http://localhost:8001/graphql`
-* **GraphiQL UI:** открывается по той же ссылке `http://localhost:8001/graphql`
-* **Health-check:** `http://localhost:8001/health`
+## Схема
 
-Если вы нажали ▶ в GraphiQL с пустым редактором и увидели ошибку `Unexpected <EOF>` — это нормально: вы отправили пустой запрос.
+`Order` содержит поля `id`, `customer` и `status`.
 
----
+Query:
 
-## 2) Важно про базу данных
+- `orders(page: Int = 1, perPage: Int = 100): [Order!]!` — отсортированный по ID список. `page` ограничивается снизу значением 1; `perPage` — диапазоном 1–500.
+- `ordersCount: Int!` — общее число заказов.
+- `order(id: Int!): Order` — заказ по ID или `null`, если он не найден.
 
-GraphQL сервис использует переменную окружения `DATABASE_URL`.
-В учебном стенде она уже задаётся через Docker Compose.
+Mutation:
 
-Если сервис не может стартовать:
+- `createOrder(customer: String!): Order!` — создать заказ со статусом `created`.
+- `changeStatus(id: Int!, status: String!): Order!` — выполнить разрешённый переход. Неизвестный заказ и недопустимый статус возвращаются как GraphQL errors.
 
-* проверьте, что контейнер с PostgreSQL запущен
-* проверьте, что `DATABASE_URL` корректен
+Разрешённые переходы: `created` → `paid` или `cancelled`; `paid` → `shipped` или `cancelled`; `shipped` → `delivered`.
 
----
+## Примеры
 
-## 3) Что умеет схема
-
-### Query (чтение)
-
-* `orders` — получить список заказов
-* `order(id: Int!)` — получить заказ по ID
-
-### Mutation (изменение)
-
-* `createOrder(customer: String!)` — создать заказ
-* `changeStatus(id: Int!, status: String!)` — изменить статус
-
-Статусы:
-
-* `created`
-* `paid`
-* `shipped`
-* `delivered`
-* `cancelled`
-
-Допустимые переходы:
-
-* `created → paid / cancelled`
-* `paid → shipped / cancelled`
-* `shipped → delivered`
-
----
-
-## 4) Быстрые примеры для GraphiQL
-
-Скопируйте запрос в левую часть GraphiQL и нажмите ▶.
-
-### 4.1. Получить все заказы
+Список и общее количество:
 
 ```graphql
 query {
-  orders {
+  orders(page: 1, perPage: 20) {
     id
     customer
     status
   }
+  ordersCount
 }
 ```
 
-### 4.2. Получить один заказ по id
+Чтение одного заказа:
 
 ```graphql
 query {
@@ -83,17 +51,11 @@ query {
 }
 ```
 
-Если заказа нет, вернётся `null`.
-
----
-
-## 5) Примеры мутаций
-
-### 5.1. Создать заказ
+Создание:
 
 ```graphql
 mutation {
-  createOrder(customer: "Yulia") {
+  createOrder(customer: "Alex") {
     id
     customer
     status
@@ -101,9 +63,7 @@ mutation {
 }
 ```
 
-Ожидаемый статус нового заказа: `created`.
-
-### 5.2. Изменить статус
+Изменение статуса:
 
 ```graphql
 mutation {
@@ -115,67 +75,16 @@ mutation {
 }
 ```
 
-Если переход статуса недопустим, сервис вернёт ошибку.
-
----
-
-## 6) Проверка через Postman
-
-GraphQL — это **один HTTP endpoint**.
-В Postman создайте **POST** запрос:
-
-* URL: `http://localhost:8001/graphql`
-* Header: `Content-Type: application/json`
-
-### 6.1. Тело запроса: получить список заказов
+Для HTTP-клиента отправьте POST на `http://localhost:8001/graphql`, задайте `Content-Type: application/json` и передайте query в JSON-поле `query`:
 
 ```json
 {
-  "query": "query { orders { id customer status } }"
+  "query": "query { orders(page: 1, perPage: 20) { id customer status } ordersCount }"
 }
 ```
 
-### 6.2. Тело запроса: создать заказ
+## Особенности и проверки
 
-```json
-{
-  "query": "mutation { create_order(customer: \"Yulia\") { id customer status } }"
-}
-```
+GraphQL API не публикует Kafka-события. Проверяйте создание и изменение заказов через последующий запрос либо сравнивайте данные с REST/SOAP/gRPC.
 
----
-
-## 7) Что можно протестировать (идеи заданий)
-
-* корректность схемы и типизацию полей
-* обработку `null` при запросе несуществующего заказа
-* бизнес-правила переходов статусов
-* параллельные изменения (создать несколько заказов подряд)
-* консистентность данных между REST / GraphQL / SOAP / gRPC
-* негативные сценарии:
-
-  * неверный статус
-  * недопустимый переход
-  * изменение несуществующего заказа
-
----
-
-## 8) Мини-чеклист для самопроверки
-
-* [ ] Открывается GraphiQL: `http://localhost:8001/graphql`
-* [ ] `/health` возвращает `ok`
-* [ ] `orders` возвращает список (возможно пустой)
-* [ ] `create_order` создаёт заказ со статусом `created`
-* [ ] `change_status` разрешает только корректные переходы
-* [ ] Данные совпадают с REST/другими интерфейсами кита
-
----
-
-## 9) Полезный совет
-
-В GraphiQL есть встроенная документация схемы.
-Если забыли названия полей — откройте раздел **Docs/Schema** справа.
-
----
-
-Удачной практики!
+Проверьте пагинацию, отсутствующий ID (`order` возвращает `null`), неверный статус, запрещённый переход и изменение несуществующего заказа. GraphQL-ошибки передаются в стандартном поле `errors` ответа GraphQL.

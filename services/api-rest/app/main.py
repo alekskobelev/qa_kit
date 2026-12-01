@@ -1,10 +1,12 @@
 import os
 import time
 import json
+import sentry_sdk
 from fastapi.middleware.cors import CORSMiddleware
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from prometheus_fastapi_instrumentator import Instrumentator
 
@@ -20,16 +22,27 @@ from .routes_catalog import router as catalog_router
 from .pagination import PAGINATION_HEADERS
 from .websocket_manager import manager
 
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
+
 RESET_ORDERS = os.getenv("RESET_ORDERS_ON_START", "false").lower() == "true"
 
+last_database_error = None
 for _ in range(10):
     try:
         if RESET_ORDERS:
             Order.__table__.drop(bind=engine, checkfirst=True)
         Base.metadata.create_all(bind=engine)
         break
-    except OperationalError:
+    except OperationalError as exc:
+        last_database_error = exc
         time.sleep(2)
+else:
+    raise RuntimeError(
+        "PostgreSQL is unavailable after 10 startup attempts"
+    ) from last_database_error
 
 
 class HealthResponse(BaseModel):
@@ -42,8 +55,13 @@ for _ in range(10):
     try:
         Base.metadata.create_all(bind=engine)
         break
-    except OperationalError:
+    except OperationalError as exc:
+        last_database_error = exc
         time.sleep(2)
+else:
+    raise RuntimeError(
+        "PostgreSQL is unavailable after 10 startup attempts"
+    ) from last_database_error
 
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
@@ -64,6 +82,16 @@ Instrumentator().instrument(app).expose(app)
 
 @app.get("/health", response_model=HealthResponse)
 async def health():
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="PostgreSQL is unavailable",
+        ) from exc
+    finally:
+        db.close()
     return {"status": "ok"}
 
 
@@ -78,6 +106,14 @@ async def orders_ws(websocket: WebSocket):
             except Exception:
                 await websocket.send_text(
                     json.dumps({"type": "error", "error": "invalid_json"})
+                )
+                continue
+
+            if not isinstance(data, dict):
+                await websocket.send_text(
+                    json.dumps(
+                        {"type": "error", "error": "message must be a JSON object"}
+                    )
                 )
                 continue
 

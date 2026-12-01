@@ -3,11 +3,18 @@ from __future__ import annotations
 import os
 import json
 import logging
+import sentry_sdk
 from datetime import datetime, timezone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
 from .manager import hub
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN") or None,
+    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+)
 
 # --- OPTIONAL: DB integration ---
 # Если у тебя уже добавлены database.py и models.py в websocket-service
@@ -84,6 +91,17 @@ app.add_middleware(
 @app.get("/health")
 def health():
     logger.info("HTTP /health")
+    if DB_ENABLED:
+        try:
+            with SessionLocal() as db:
+                db.execute(text("SELECT 1"))
+        except Exception as exc:
+            logger.exception("Database health check failed")
+            return {
+                "status": "degraded",
+                "service": APP_NAME,
+                "database": "down",
+            }
     return {"status": "ok", "service": APP_NAME}
 
 
@@ -149,7 +167,32 @@ async def ws_endpoint(
 
     try:
         while True:
-            msg = await websocket.receive_json()
+            try:
+                msg = await websocket.receive_json()
+            except json.JSONDecodeError:
+                err = {
+                    "type": "error",
+                    "request_id": "no-id",
+                    "message": "invalid JSON",
+                    "ts": now(),
+                }
+                await websocket.send_json(err)
+                logger.info("WS OUT payload=%s", jdump(err))
+                continue
+            except Exception:
+                break
+
+            if not isinstance(msg, dict):
+                err = {
+                    "type": "error",
+                    "request_id": "no-id",
+                    "message": "message must be a JSON object",
+                    "ts": now(),
+                }
+                await websocket.send_json(err)
+                logger.info("WS OUT payload=%s", jdump(err))
+                continue
+
             logger.info("WS IN channel=%s payload=%s", channel, jdump(msg))
 
             action = msg.get("action")

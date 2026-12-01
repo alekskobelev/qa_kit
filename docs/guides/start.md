@@ -1,16 +1,19 @@
 # Руководство по запуску стенда QA Kit
 
-Это памятка для студентов курса. Здесь нет описания задач и сервисов — только то, **как развернуть проект и запустить все сервисы** на своём компьютере.
+Это руководство описывает требования, запуск стенда, подключение к PostgreSQL и безопасный перенос данных с PostgreSQL 16 на PostgreSQL 18.
 
 ---
 
 ## 1. Что вам понадобится
 
-Для работы с проектом необходимо:
+Для запуска проекта необходимо:
 
-1. Современная ОС (Windows / macOS / Linux).
-2. Права установки программ.
-3. Стабильный интернет для первой загрузки Docker-образов.
+1. Windows, macOS или Linux.
+2. Git.
+3. Docker Desktop (Windows/macOS) либо Docker Engine с Docker Compose plugin (Linux).
+4. Интернет при первом запуске для загрузки образов.
+
+Сервисы запускаются в контейнерах. Установленный на компьютере Python не требуется; Python-сервисы используют runtime 3.15 внутри Docker. Для SOAP-сервиса используется Spyne 2.14.0, совместимость которой с Python 3.15 требует отдельного подтверждения.
 
 ---
 
@@ -60,7 +63,7 @@ https://www.docker.com/products/docker-desktop/
 Откройте терминал и выполните:
 
 ```
-git clone https://github.com/yugoru/qa_kit.git
+git clone https://github.com/alekskobelev/qa_kit.git
 cd qa_kit
 ```
 
@@ -70,24 +73,26 @@ cd qa_kit
 
 Все команды выполняются **в корне проекта**.
 
+Sentry для локального запуска необязателен. Чтобы отправлять ошибки Python-сервисов в существующий проект Sentry, скопируйте `.env.example` в `.env` и задайте `SENTRY_DSN`. Без DSN отправка отключена; сам сервер Sentry в Compose не запускается. Не добавляйте личный DSN в Git.
+
 ### 4.1. Запуск всех сервисов
 
+Для существующего стенда на PostgreSQL 16 сначала выполните процедуру обновления в разделе 4.3. Она сохраняет старый том и переносит данные в отдельный том PostgreSQL 18.
+
 ```
-docker compose up --build
+docker compose up -d --build
 ```
 
-При первом запуске Docker скачает все необходимые образы. Это может занять несколько минут.
+При первом запуске Docker скачает образы и соберёт локальные сервисы. Это может занять несколько минут. `-d` запускает контейнеры в фоне; смотрите состояние через `docker compose ps`, а логи — через `docker compose logs -f`.
 
 Стенд готов, когда вы увидите сообщения вроде:
 
-* `qa_api_rest | Uvicorn running on http://0.0.0.0:8000`
-* `qa_postgres | database system is ready to accept connections`
-* `qa_kafka | Started Kafka API server`
-* контейнеры Kibana, Grafana, Prometheus — в состоянии готовности
+* `docker compose ps` показывает состояние контейнеров; PostgreSQL, Kafka и API должны перейти в `healthy`/`running`.
+* Портал доступен на http://localhost:8090, Playground — http://localhost:8091.
 
 ### 4.2. Остановка стенда
 
-Нажмите в терминале:
+При запуске в foreground остановите Compose:
 
 ```
 CTRL + C
@@ -98,6 +103,54 @@ CTRL + C
 ```
 docker compose down
 ```
+
+### 4.3. Обновление PostgreSQL 16 → 18
+
+Для нового запуска используется PostgreSQL 18. У PostgreSQL 18 изменился каталог данных, поэтому старый том нельзя подключать как новый кластер. Существующий том `postgres_data` сохраняется как источник для миграции, новый кластер использует `postgres18_data`.
+
+Если у вас уже есть данные в PostgreSQL 16, выполните миграцию из корня проекта в PowerShell. Команды не удаляют старый том:
+
+```powershell
+# Остановить контейнеры, но не удалять тома
+docker compose down
+
+# Запустить старый кластер из существующего тома на порту 15433
+docker compose --profile pg16-migration up -d postgres16-migration
+docker compose up -d postgres
+
+# Дождаться healthy для обоих кластеров
+docker compose --profile pg16-migration ps
+docker compose ps postgres
+
+# Подготовить каталог резервных копий
+New-Item -ItemType Directory -Force .\backups
+
+# Сохранить резервную копию в custom формате
+cmd /c "docker compose --profile pg16-migration exec -T postgres16-migration pg_dump -U qa -d qa_kit -Fc > backups\qa_kit-pg16.dump"
+
+# Перенести данные в новый кластер PostgreSQL 18.
+# --clean применяется только к новой базе qa_kit в postgres18.
+cmd /c "docker compose exec -T postgres pg_restore -U qa -d qa_kit --clean --if-exists --no-owner --no-acl < backups\qa_kit-pg16.dump"
+
+# Проверить версию и количество заказов
+docker compose exec -T postgres psql -U qa -d qa_kit -c "SELECT version();"
+docker compose exec -T postgres psql -U qa -d qa_kit -c "SELECT count(*) AS orders_count FROM orders;"
+```
+
+Сверьте число заказов и другие нужные данные со старым кластером:
+
+```powershell
+docker compose --profile pg16-migration exec -T postgres16-migration psql -U qa -d qa_kit -c "SELECT count(*) AS orders_count FROM orders;"
+```
+
+После успешной проверки удалите только контейнеры, сохранив оба тома, и запустите весь стенд:
+
+```powershell
+docker compose --profile pg16-migration down
+docker compose up -d --build
+```
+
+Не удаляйте `postgres_data` и файл `backups\qa_kit-pg16.dump`, пока не подтвердите, что мигрированные данные в PostgreSQL 18 полны. Чтобы подключить DBeaver к новому кластеру, используйте `127.0.0.1:15432`; старый кластер во время переноса доступен на `127.0.0.1:15433`.
 
 ---
 
@@ -112,10 +165,10 @@ docker compose down
 cd qa_kit
 ```
 
-3. Запустите стенд:
+3. Запустите контейнеры в фоне:
 
 ```
-docker compose up
+docker compose up -d
 ```
 
 Флаг `--build` нужен только при изменении Dockerfile.
@@ -156,7 +209,7 @@ docker compose down
 docker compose down -v
 ```
 
-> Это удалит том `postgres_data`. Все данные будут потеряны.
+> Это удалит тома `postgres_data` и `postgres18_data`. Все данные обеих версий будут потеряны.
 
 ---
 
@@ -186,13 +239,15 @@ http://localhost:8091
 https://dbeaver.io/download/
 ```
 
-Подключение:
+Создайте подключение PostgreSQL:
 
-* Host: `localhost`
-* Port: `5432`
+* Host: `127.0.0.1`
+* Port: `15432`
 * Database: `qa_kit`
 * User: `qa`
 * Password: `qa`
+
+Для временного подключения к старой базе PostgreSQL 16 во время миграции используйте порт `15433`. Не переключайте приложения на него для обычной работы: основной кластер проекта — PostgreSQL 18.
 
 ### 8.2. HTTP‑клиенты
 
@@ -211,7 +266,7 @@ https://dbeaver.io/download/
 pwd
 ```
 
-3. Перезапустите стенд:
+3. Если нужно пересоздать и перезапустить контейнеры (тома при этом сохраняются):
 
 ```
 docker compose down
