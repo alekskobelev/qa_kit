@@ -101,6 +101,6 @@ Endpoint: `ws://localhost:8000/ws/orders`. Он использует REST API и
 - Неизвестная команда возвращает ошибку, содержащую неизвестный action.
 - Проверьте два клиента в одном канале: broadcast должен быть виден обоим.
 - Проверьте несколько каналов: broadcast должен оставаться в указанном канале.
-- `GET /health` возвращает `status: "degraded"` и `database: "down"` при проблеме с БД; проверка не заменяет проверку успешной SQL-операции.
+- `GET /health` проверяет PostgreSQL: возвращает HTTP 200 и `status: "ok"` при доступной БД, HTTP 503 при недоступности.
 - Для просмотра событий используйте Kafka UI на http://localhost:8081 и топик, соответствующий сервису: `order_events` или `ws_events`.
 - Логи контейнера: `docker compose logs -f websocket-service`.

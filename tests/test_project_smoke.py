@@ -32,6 +32,26 @@ class ProjectSmokeTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_kafka_host_listener_is_advertised(self):
+        result = subprocess.run(
+            ["docker", "compose", "config", "--format", "json"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        kafka = json.loads(result.stdout)["services"]["kafka"]
+        command = kafka["command"]
+        self.assertIn(
+            "--advertise-kafka-addr=internal://kafka:9092,external://localhost:9092",
+            command,
+        )
+        host_port = next(
+            port for port in kafka["ports"] if port["published"] == "9092"
+        )
+        self.assertEqual(host_port["target"], 19092)
+
     def test_rest_health(self):
         status, _, body = request_json("GET", REST + "/health")
         self.assertEqual(status, 200)

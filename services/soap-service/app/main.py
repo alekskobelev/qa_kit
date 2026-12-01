@@ -1,7 +1,34 @@
+import collections.abc
+import http.cookies
 import os
+import sys
 import time
+import urllib
+import urllib.error
+import urllib.parse
+import urllib.request
+from types import ModuleType
+
+# Spyne 2.14's bundled six importer cannot resolve these dotted modules here.
+_spyne_moves = ModuleType("spyne.util.six.moves")
+_spyne_moves.__path__ = []
+_spyne_moves.collections_abc = collections.abc
+_spyne_moves.http_cookies = http.cookies
+_spyne_moves.urllib = urllib
+sys.modules.setdefault("spyne.util.six.moves", _spyne_moves)
+for _module_name, _module in (
+    ("collections_abc", collections.abc),
+    ("http_cookies", http.cookies),
+    ("urllib", urllib),
+    ("urllib.error", urllib.error),
+    ("urllib.parse", urllib.parse),
+    ("urllib.request", urllib.request),
+):
+    sys.modules.setdefault(f"spyne.util.six.moves.{_module_name}", _module)
+
 import sentry_sdk
 from sentry_sdk.integrations.wsgi import SentryWsgiMiddleware
+
 from wsgiref.simple_server import make_server
 
 from spyne import Application, rpc, ServiceBase, Integer, Unicode

@@ -42,7 +42,7 @@ Content-Type: application/json
 
 Для последовательно успешных переходов используйте `POST /orders/{id}/pay`, затем `/ship`, затем `/deliver`. Для отмены используйте `/cancel` из `created` или `paid`.
 
-Legacy WebSocket `ws://localhost:8000/ws/orders` также поддерживает `create_order` и `change_status`; формат команд описан в [руководстве WebSocket](websocket.md).
+Legacy WebSocket `ws://localhost:8000/ws/orders` также поддерживает `create_order` и `change_status`; формат команд описан в [руководстве WebSocket](websocket.html).
 
 ## Посмотреть сообщения
 

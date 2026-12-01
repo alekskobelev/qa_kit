@@ -1,4 +1,5 @@
 grpcio==1.86.0
+grpcio-reflection==1.86.0
 grpcio-tools==1.86.0
 protobuf==7.36.2
 SQLAlchemy==2.1.9

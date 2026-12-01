@@ -82,7 +82,7 @@ GET http://localhost:8000/orders/1
 
 ## События
 
-При создании заказа и успешном изменении его статуса REST API публикует событие в Kafka-совместимый топик `order_events` и отправляет его подключённым клиентам legacy WebSocket `ws://localhost:8000/ws/orders`. Событие включает `event_id`, `type`, `order_id`, `customer` и `status`. Worker записывает события в таблицу `order_events`; детали формата приведены в [руководстве Kafka](kafka.md).
+При создании заказа и успешном изменении его статуса REST API публикует событие в Kafka-совместимый топик `order_events` и отправляет его подключённым клиентам legacy WebSocket `ws://localhost:8000/ws/orders`. Событие включает `event_id`, `type`, `order_id`, `customer` и `status`. Worker записывает события в таблицу `order_events`; детали формата приведены в [руководстве Kafka](kafka.html).
 
 ## Что проверять
 

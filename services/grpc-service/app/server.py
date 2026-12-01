@@ -4,6 +4,7 @@ from concurrent import futures
 
 import grpc
 import sentry_sdk
+from grpc_reflection.v1alpha import reflection
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError
 
@@ -124,6 +125,10 @@ def serve():
 
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     order_pb2_grpc.add_OrderServiceServicer_to_server(OrderService(), server)
+    reflection.enable_server_reflection(
+        ("qa.OrderService", reflection.SERVICE_NAME),
+        server,
+    )
     server.add_insecure_port("[::]:50051")
     server.start()
     print("gRPC OrderService started on :50051")

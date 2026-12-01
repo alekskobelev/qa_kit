@@ -3,317 +3,726 @@
 
 <head>
     <meta charset="utf-8">
-    <title>QA Kit Portal</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102c3b">
+    <meta name="description" content="Локальный каталог сервисов QA Kit: API, база данных, очереди и наблюдаемость.">
+    <title>QA Kit — локальная лаборатория</title>
     <style>
         :root {
             color-scheme: light;
-            --bg: #f3f6fb;
-            --card-bg: #ffffff;
-            --accent: #5647d9;
-            --accent-soft: rgba(86, 71, 217, 0.1);
-            --text-main: #172033;
-            --text-muted: #5d6b80;
-            --border: #e1e7f0;
+            --page: #f3f5f2;
+            --surface: #ffffff;
+            --surface-muted: #f7f8f5;
+            --ink: #172b32;
+            --muted: #64757a;
+            --line: #dce5e1;
+            --forest: #176957;
+            --forest-dark: #102c3b;
+            --mint: #d8f2e7;
+            --mint-ink: #145746;
+            --coral: #e77a5b;
+            --amber: #f0bf62;
+            --shadow: 0 16px 40px rgba(16, 44, 59, 0.08);
+            --radius: 18px;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 90px;
         }
 
         body {
             margin: 0;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: radial-gradient(circle at 12% 0%, #e8eaff, transparent 34%), var(--bg);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: stretch;
-            padding: 28px 20px;
-        }
-
-        .shell {
-            width: 100%;
-            max-width: 1240px;
-            background: rgba(255, 255, 255, 0.88);
-            border-radius: 24px;
-            padding: clamp(18px, 3vw, 32px);
-            box-shadow: 0 24px 70px rgba(31, 45, 80, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logo {
-            width: 116px;
-            height: 40px;
-            border-radius: 999px;
-            background: linear-gradient(135deg, #292759, #5647d9);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            color: #ffffff;
-            letter-spacing: 0.06em;
-            font-size: 13px;
-            white-space: nowrap;
-        }
-
-
-
-        .brand-text {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .brand-title {
-            font-size: 20px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-        }
-
-        .brand-subtitle {
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .promo {
-            font-size: 13px;
-            color: var(--text-muted);
-            max-width: 280px;
-            text-align: right;
-        }
-
-        main {
-            display: grid;
-            grid-template-columns: minmax(250px, 0.78fr) minmax(0, 1.8fr);
-            gap: 22px;
-            align-items: start;
-        }
-
-        @media (max-width: 860px) {
-            main {
-                grid-template-columns: minmax(0, 1fr);
-            }
-
-            .promo {
-                text-align: left;
-            }
-        }
-
-        .intro {
-            padding: 20px;
-            border-radius: 20px;
-            background: linear-gradient(145deg, #ffffff, #f7f8ff);
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .intro-title {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .quick-steps {
-            display: grid;
-            gap: 10px;
-            margin: 0;
-            padding-left: 22px;
-            color: var(--text-muted);
-            line-height: 1.5;
-        }
-
-        .quick-steps li::marker {
-            color: var(--accent);
-            font-weight: 700;
-        }
-
-        .quick-steps a {
-            color: var(--accent);
-            font-weight: 600;
-        }
-
-        .intro-note {
-            margin: 0;
-            padding: 11px 13px;
-            border-radius: 12px;
-            background: var(--accent-soft);
-            color: var(--text-muted);
-            font-size: 12px;
-            line-height: 1.5;
-        }
-
-        .intro-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .sections-title {
-            font-size: 13px;
-            font-weight: 600;
-            margin: 0 0 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--text-muted);
-        }
-
-        .endpoint {
-            display: inline-flex;
-            align-items: center;
-            overflow-wrap: anywhere;
-            padding: 7px 10px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #f7f8fc;
-            color: var(--text-main);
-            font-size: 12px;
-        }
-
-        .terminal-command {
-            padding: 10px;
-            border-radius: 10px;
-            background: #f3f5fa;
-            color: var(--text-main);
-            font-size: 12px;
-            overflow-wrap: anywhere;
-        }
-
-        .section-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-            gap: 14px;
-            margin-bottom: 16px;
-        }
-
-        .card {
-            background: var(--card-bg);
-            border-radius: 18px;
-            padding: 16px;
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 14px 30px rgba(31, 45, 80, 0.1);
-            border-color: rgba(86, 71, 217, 0.42);
-            background: linear-gradient(145deg, #ffffff, #fafaff);
-        }
-
-        .card-title {
-            font-size: 15px;
-            font-weight: 600;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .chip {
-            font-size: 11px;
-            padding: 2px 6px;
-            border-radius: 999px;
-            border: 1px solid #d8deea;
-            color: var(--text-muted);
-        }
-
-        .card-text {
-            font-size: 13px;
-            color: var(--text-muted);
+            background:
+                radial-gradient(ellipse at 82% 0%, rgba(216, 242, 231, 0.72), transparent 28rem),
+                var(--page);
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             line-height: 1.55;
         }
 
-        .links {
+        a {
+            color: inherit;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        .page {
+            width: min(1240px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .topbar {
+            position: sticky;
+            z-index: 5;
+            top: 0;
+            border-bottom: 1px solid rgba(220, 229, 225, 0.8);
+            background: rgba(243, 245, 242, 0.92);
+            backdrop-filter: blur(16px);
+        }
+
+        .topbar-inner {
+            display: flex;
+            min-height: 72px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--forest-dark);
+            color: #b7ead7;
+            font-size: 15px;
+            font-weight: 850;
+            letter-spacing: -0.07em;
+        }
+
+        .brand-name {
+            display: block;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+        }
+
+        .brand-caption {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .topnav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .topnav a {
+            padding: 8px 11px;
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 650;
+            text-decoration: none;
+            transition: background 140ms ease, color 140ms ease;
+        }
+
+        .topnav a:hover {
+            background: var(--mint);
+            color: var(--mint-ink);
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+            gap: 24px;
+            margin: 30px 0 22px;
+            padding: clamp(24px, 4vw, 46px);
+            overflow: hidden;
+            border-radius: 26px;
+            background:
+                radial-gradient(circle at 88% 8%, rgba(240, 191, 98, 0.22), transparent 17rem),
+                linear-gradient(125deg, #102c3b, #174a50);
+            box-shadow: var(--shadow);
+            color: #f5faf7;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            color: #b8e4d4;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--amber);
+            content: "";
+        }
+
+        h1,
+        h2,
+        h3,
+        p {
+            margin-top: 0;
+        }
+
+        h1 {
+            max-width: 720px;
+            margin-bottom: 14px;
+            font-size: clamp(32px, 5vw, 52px);
+            letter-spacing: -0.055em;
+            line-height: 1.06;
+        }
+
+        .hero-copy {
+            max-width: 620px;
+            margin: 0;
+            color: #d1e2dd;
+            font-size: 15px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .button {
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 15px;
+            border: 1px solid transparent;
+            border-radius: 11px;
+            background: #d8f2e7;
+            color: #123d36;
+            font-size: 13px;
+            font-weight: 750;
+            text-decoration: none;
+            transition: transform 140ms ease, background 140ms ease;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            background: #bce7d4;
+        }
+
+        .button.secondary {
+            border-color: rgba(230, 243, 237, 0.28);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f5faf7;
+        }
+
+        .button.secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .launch-card {
+            align-self: center;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 18px;
+            background: rgba(8, 29, 39, 0.28);
+        }
+
+        .launch-card h2 {
+            margin-bottom: 12px;
+            font-size: 14px;
+            letter-spacing: -0.01em;
+        }
+
+        .launch-card ol {
+            display: grid;
+            gap: 11px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: steps;
+        }
+
+        .launch-card li {
+            display: grid;
+            grid-template-columns: 24px 1fr;
+            gap: 9px;
+            align-items: start;
+            color: #d1e2dd;
+            font-size: 12px;
+            counter-increment: steps;
+        }
+
+        .launch-card li::before {
+            display: grid;
+            width: 23px;
+            height: 23px;
+            place-items: center;
+            border-radius: 50%;
+            background: rgba(216, 242, 231, 0.14);
+            color: #bce7d4;
+            content: counter(steps);
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        code,
+        .mono {
+            font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+        }
+
+        .launch-card code {
+            display: inline-block;
+            margin-top: 4px;
+            color: #fff3d4;
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .notice {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            margin: 0 0 28px;
+            padding: 13px 16px;
+            border: 1px solid #ead9af;
+            border-radius: 14px;
+            background: #fff9eb;
+            color: #6d5526;
+            font-size: 12px;
+        }
+
+        .notice strong {
+            color: #493811;
+        }
+
+        .notice-mark {
+            flex: 0 0 auto;
+            color: #bd762a;
+            font-size: 16px;
+            font-weight: 900;
+        }
+
+        .catalog-head {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 18px;
+            margin: 0 0 15px;
+        }
+
+        .section-kicker {
+            margin: 0 0 5px;
+            color: var(--forest);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .catalog-title {
+            margin: 0;
+            font-size: 23px;
+            letter-spacing: -0.04em;
+        }
+
+        .catalog-count {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .catalog-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1 1 220px;
+        }
+
+        .search-wrap::before {
+            position: absolute;
+            top: 50%;
+            left: 13px;
+            color: #7a8a8c;
+            content: "⌕";
+            font-size: 21px;
+            line-height: 1;
+            transform: translateY(-55%);
+        }
+
+        .search {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 14px 10px 38px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 13px;
+        }
+
+        .search::placeholder {
+            color: #859395;
+        }
+
+        .filters {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-top: 4px;
         }
 
-        .link {
-            font-size: 12px;
-            text-decoration: none;
-            color: var(--accent);
-            padding: 7px 11px;
+        .filter {
+            min-height: 38px;
+            padding: 7px 12px;
+            border: 1px solid var(--line);
             border-radius: 999px;
-            background: #f5f6fc;
-            border: 1px solid #e2e6f0;
-            transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+            background: var(--surface);
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
         }
 
-        .link:hover {
-            background: var(--accent);
-            color: #ffffff;
-            border-color: transparent;
+        .filter:hover,
+        .filter[aria-pressed="true"] {
+            border-color: var(--forest);
+            background: var(--forest);
+            color: #fff;
+        }
+
+        .service-section {
+            margin: 28px 0;
+            scroll-margin-top: 94px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px;
+            font-size: 15px;
+            letter-spacing: -0.02em;
+        }
+
+        .section-heading::before {
+            width: 4px;
+            height: 20px;
+            border-radius: 8px;
+            background: var(--coral);
+            content: "";
+        }
+
+        .section-subtitle {
+            margin: -7px 0 14px 14px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 13px;
+        }
+
+        .service-card {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 11px;
+            padding: 17px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--surface);
+            box-shadow: 0 3px 12px rgba(16, 44, 59, 0.025);
+            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-2px);
+            border-color: #9dc8b9;
+            box-shadow: 0 12px 28px rgba(16, 44, 59, 0.08);
+        }
+
+        .service-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .service-name {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .service-kind {
+            flex: 0 0 auto;
+            padding: 4px 8px;
+            border: 1px solid #d5e9e1;
+            border-radius: 999px;
+            background: #eef8f3;
+            color: #356c5e;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        .service-kind.optional {
+            border-color: #ecdcb9;
+            background: #fff8e9;
+            color: #81612a;
+        }
+
+        .service-kind.background {
+            border-color: #dce3e7;
+            background: #f1f4f5;
+            color: #5b6d74;
+        }
+
+        .service-description {
+            min-height: 42px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .service-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+            padding-top: 2px;
+        }
+
+        .service-link {
+            display: inline-flex;
+            min-height: 30px;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 9px;
+            border: 1px solid #dce9e4;
+            border-radius: 9px;
+            background: #f4faf7;
+            color: #176452;
+            font-size: 10px;
+            font-weight: 750;
+            text-decoration: none;
+            overflow-wrap: anywhere;
+            transition: background 140ms ease, border-color 140ms ease;
+        }
+
+        .service-link:hover {
+            border-color: #9bcbbb;
+            background: var(--mint);
+        }
+
+        .service-link.neutral {
+            border-color: var(--line);
+            background: var(--surface-muted);
+            color: #435960;
+        }
+
+        .endpoint {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #e1e9e5;
+            border-radius: 8px;
+            background: #f6f8f6;
+            color: #30454c;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .empty-state {
+            display: none;
+            margin: 28px 0;
+            padding: 28px 18px;
+            border: 1px dashed #b6c8c0;
+            border-radius: var(--radius);
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .empty-state:not([hidden]) {
+            display: block;
+        }
+
+        .help-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 34px 0 28px;
+        }
+
+        .help-card {
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--surface);
+        }
+
+        .help-card h2 {
+            margin-bottom: 7px;
+            font-size: 14px;
+        }
+
+        .help-card p {
+            margin-bottom: 12px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .help-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .help-links a {
+            color: var(--forest);
+            font-size: 11px;
+            font-weight: 750;
+            text-underline-offset: 3px;
         }
 
         footer {
-            margin-top: 6px;
-            font-size: 11px;
-            color: var(--text-muted);
             display: flex;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
+            gap: 12px;
+            padding: 18px 0 26px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 10px;
         }
 
-        .footer-link {
-            color: var(--accent);
+        footer a {
+            color: var(--forest);
+            font-weight: 700;
             text-decoration: none;
         }
 
-        a:focus-visible {
-            outline: 3px solid rgba(86, 71, 217, 0.38);
+        :focus-visible {
+            outline: 3px solid rgba(231, 122, 91, 0.65);
             outline-offset: 3px;
-            border-radius: 6px;
         }
 
-        @media (max-width: 560px) {
-            body {
-                padding: 0;
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .hero {
+                grid-template-columns: 1fr;
             }
 
-            .shell {
-                border-radius: 0;
-                min-height: 100vh;
-                padding: 18px 14px;
+            .launch-card {
+                align-self: stretch;
+            }
+
+            .service-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 620px) {
+            .page {
+                width: min(100% - 24px, 520px);
+            }
+
+            .topbar-inner {
+                min-height: 62px;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 3px;
+                padding: 9px 0;
             }
 
             .brand {
-                align-items: flex-start;
+                margin-right: auto;
             }
 
-            .logo {
-                width: 98px;
+            .topnav {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 2px;
+            }
+
+            .topnav a {
+                flex: 0 0 auto;
+                padding: 7px 9px;
                 font-size: 11px;
             }
 
-            .section-row {
-                grid-template-columns: minmax(0, 1fr);
+            .hero {
+                gap: 18px;
+                margin-top: 18px;
+                padding: 23px 19px;
+                border-radius: 20px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            .hero-copy {
+                font-size: 13px;
+            }
+
+            .notice {
+                font-size: 11px;
+            }
+
+            .catalog-head {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            .catalog-controls {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .filters {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding: 1px 1px 5px;
+            }
+
+            .filter {
+                flex: 0 0 auto;
+            }
+
+            .service-grid,
+            .help-strip {
+                grid-template-columns: 1fr;
+            }
+
+            .service-description {
+                min-height: 0;
             }
 
             footer {
@@ -333,378 +742,365 @@
 </head>
 
 <body>
-    <div class="shell">
-        <header>
-            <div class="brand">
-                <div class="logo">QA&nbsp;HACKING</div>
-                <div class="brand-text">
-                    <div class="brand-title">QA Kit</div>
-                    <div class="brand-subtitle">Практический стенд для тестирования API</div>
+    <div class="topbar">
+        <div class="page topbar-inner">
+            <a class="brand" href="#top" aria-label="QA Kit — наверх">
+                <span class="brand-mark" aria-hidden="true">QA</span>
+                <span>
+                    <span class="brand-name">QA Kit</span>
+                    <span class="brand-caption">Локальная лаборатория тестирования</span>
+                </span>
+            </a>
+            <nav class="topnav" aria-label="Разделы каталога">
+                <a href="#api">API</a>
+                <a href="#data">Данные и очередь</a>
+                <a href="#observability">Наблюдаемость</a>
+                <a href="#help">Инструкции</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="page" id="top">
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Практика QA · всё локально</p>
+                <h1>Сервисы стенда —<br>в одном месте.</h1>
+                <p class="hero-copy">
+                    Исследуйте API, создавайте тестовые заказы, наблюдайте события в Kafka и данные в PostgreSQL.
+                    Каталог ниже показывает адреса сервисов и назначение каждого компонента.
+                </p>
+                <div class="hero-actions">
+                    <a class="button" href="http://localhost:8091">Открыть Playground <span aria-hidden="true">↗</span></a>
+                    <a class="button secondary" href="http://localhost:8000/docs">К REST API</a>
                 </div>
             </div>
-            <div class="promo">
-            API, базы данных, брокеры сообщений и наблюдаемость — в одном локальном стенде.
-            </div>
+            <aside class="launch-card" aria-label="Как начать">
+                <h2>Первый запуск</h2>
+                <ol>
+                    <li><span>Из корня проекта запустите стенд:<br><code>docker compose up -d --build</code></span></li>
+                    <li><span>Проверьте контейнеры:<br><code>docker compose ps</code></span></li>
+                    <li><span>Откройте Playground и создайте заказ через REST или GraphQL.</span></li>
+                    <li><span>Найдите событие <code>order_events</code> в Kafka UI и запись — в PostgreSQL.</span></li>
+                </ol>
+            </aside>
         </header>
 
+        <aside class="notice" role="note">
+            <span class="notice-mark" aria-hidden="true">i</span>
+            <span><strong>Стенд запускается локально.</strong> Недоступность ссылки обычно означает, что соответствующий Compose-сервис не запущен. Для просмотра состояния используйте `docker compose ps`; необязательный Metabase запускается отдельно профилем `analytics`.</span>
+        </aside>
+
         <main>
-            <section class="intro" aria-labelledby="quickstart-heading">
-                <h1 class="intro-title" id="quickstart-heading">Начните здесь</h1>
-                <ol class="quick-steps">
-                    <li>Запустите стенд: <code>docker compose up -d --build</code></li>
-                    <li>Проверьте контейнеры: <code>docker compose ps</code></li>
-                    <li>
-                        Откройте <a href="http://localhost:8091">Playground</a> и выполните <code>POST /orders</code> через REST
-                        или шаблон мутации GraphQL.
-                    </li>
-                    <li>Проверьте цепочку: topic <code>order_events</code> в Kafka UI → таблицу в PostgreSQL → логи в
-                        Kibana и метрики в Grafana.</li>
-                </ol>
-                <p class="intro-note">
-                    Ниже собраны ссылки на веб-интерфейсы и адреса сервисов без веб-страницы. Такие компоненты
-                    проверяйте через указанный клиент, протокол или команду.
-                </p>
-                <p class="intro-note">
-                    Если запускали только отдельные сервисы, Grafana и Prometheus включите отдельно:
-                    <code>docker compose up -d prometheus grafana</code>.
-                </p>
-                <nav class="intro-links" aria-label="Быстрые ссылки">
-                    <a class="link" href="http://localhost:8000/docs">REST / Swagger</a>
-                    <a class="link" href="http://localhost:8001/graphql">GraphQL</a>
-                    <a class="link" href="http://localhost:8081">Kafka UI</a>
-                    <a class="link" href="http://localhost:5601">Kibana</a>
-                    <a class="link" href="http://localhost:3000">Grafana</a>
-                    <a class="link" href="http://localhost:8090/docs/guides/start.md">Руководство</a>
-                </nav>
-                <p class="intro-note">
-                    Остановить контейнеры без удаления данных: <code>docker compose down</code>.
-                    Логи: <code>docker compose logs -f &lt;service&gt;</code>.
-                </p>
-            </section>
-
-            <section aria-label="Каталог сервисов">
-                <h2 class="sections-title" id="api-heading">API и приложения</h2>
-                <div class="section-row">
-                    <div class="card">
-                        <div class="card-title">
-                            REST API
-                            <span class="chip">FastAPI</span>
-                        </div>
-                        <div class="card-text">
-                            Основное приложение: CRUD заказов, статусы, WebSockets.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8000/docs" target="_blank"
-                                rel="noopener noreferrer">Swagger UI</a>
-                            <a class="link" href="http://localhost:8000/openapi.json" target="_blank"
-                                rel="noopener noreferrer">OpenAPI JSON</a>
-                            <a class="link" href="http://localhost:8000/health" target="_blank"
-                                rel="noopener noreferrer">Проверка</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/restapi.md">Как тестировать REST</a>
-                            <code class="endpoint">legacy WS: ws://localhost:8000/ws/orders</code>
-                        </div>
+            <section aria-labelledby="catalog-title">
+                <div class="catalog-head">
+                    <div>
+                        <p class="section-kicker">Карта стенда</p>
+                        <h2 class="catalog-title" id="catalog-title">Каталог сервисов</h2>
                     </div>
+                    <p class="catalog-count" id="result-count" aria-live="polite"></p>
+                </div>
 
-                    <div class="card">
-                        <div class="card-title">
-                            GraphQL API
-                            <span class="chip">GraphQL</span>
-                        </div>
-                        <div class="card-text">
-                            Запросы и мутации для работы с заказами. Встроенный GraphiQL Playground.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8001/graphql" target="_blank"
-                                rel="noopener noreferrer">GraphiQL</a>
-                            <a class="link" href="http://localhost:8001/health" target="_blank"
-                                rel="noopener noreferrer">Проверка</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/graphql.md">Как тестировать GraphQL</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            gRPC-сервис
-                            <span class="chip">gRPC</span>
-                        </div>
-                        <div class="card-text">
-                            GetOrder, CreateOrder и ChangeStatus. У gRPC нет веб-страницы: подключайтесь клиентом к
-                            порту 50051 по схеме ниже.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8090/proto/grpc/order.proto">Схема .proto</a>
-                            <code class="endpoint">localhost:50051</code>
-                        </div>
+                <div class="catalog-controls">
+                    <label class="search-wrap">
+                        <input class="search" id="service-search" type="search" aria-label="Поиск сервиса, протокола или адреса" placeholder="Найти сервис, протокол или адрес…" autocomplete="off">
+                    </label>
+                    <div class="filters" role="group" aria-label="Фильтр по категориям">
+                        <button class="filter" type="button" data-filter="all" aria-pressed="true">Все</button>
+                        <button class="filter" type="button" data-filter="api" aria-pressed="false">API</button>
+                        <button class="filter" type="button" data-filter="data" aria-pressed="false">Данные и очередь</button>
+                        <button class="filter" type="button" data-filter="observability" aria-pressed="false">Наблюдаемость</button>
+                        <button class="filter" type="button" data-filter="tools" aria-pressed="false">Инструменты</button>
                     </div>
                 </div>
 
-                <div class="section-row">
-            <div class="card">
-                <div class="card-title">
-                    SOAP-сервис
-                    <span class="chip">SOAP</span>
-                </div>
-                <div class="card-text">
-                    Получение заказа через SOAP. Откройте WSDL в браузере или добавьте его в SOAP-клиент.
-                </div>
-                <div class="links">
-                    <a class="link" href="http://localhost:8082/?wsdl" target="_blank"
-                        rel="noopener noreferrer">WSDL</a>
-                    <a class="link" href="http://localhost:8082/health" target="_blank"
-                        rel="noopener noreferrer">Проверка</a>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-title">
-                    WebSocket-сервис
-                    <span class="chip">WS</span>
-                </div>
-                <div class="card-text">
-                    Каналы, broadcast и сценарии «одно сообщение → несколько ответов». Для отправки сообщений
-                    используйте Playground или WebSocket-клиент.
-                </div>
-                <div class="links">
-                    <a class="link" href="http://localhost:8002/docs" target="_blank"
-                        rel="noopener noreferrer">Swagger</a>
-                    <a class="link" href="http://localhost:8002/health" target="_blank"
-                        rel="noopener noreferrer">Проверка</a>
-                    <a class="link" href="http://localhost:8002/stats" target="_blank"
-                        rel="noopener noreferrer">Статистика</a>
-                    <a class="link" href="http://localhost:8091" target="_blank"
-                        rel="noopener noreferrer">Тестировать в Playground</a>
-                    <code class="endpoint">ws://localhost:8002/ws?channel=general</code>
-                </div>
-            </div>
-        </div>
-
-
-        <h2 class="sections-title" id="data-heading">База данных и сообщения</h2>
-                <div class="section-row">
-                    <div class="card">
-                        <div class="card-title">
-                            PostgreSQL
-                            <span class="chip">DB</span>
-                        </div>
-                        <div class="card-text">
-                            Веб-интерфейса нет: подключайтесь из DBeaver или другого PostgreSQL-клиента.
-                            Для нового стенда используйте PostgreSQL 18.
-                        </div>
-                        <div class="links">
-                            <code class="endpoint">127.0.0.1:15432</code>
-                            <code class="endpoint">qa_kit · qa / qa</code>
-                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Подключение в DBeaver</a>
-                        </div>
+                <section class="service-section" id="api" data-section="api" aria-labelledby="api-heading">
+                    <h3 class="section-heading" id="api-heading">API и приложения</h3>
+                    <div class="service-grid">
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">REST API</h4><span class="service-kind">FastAPI</span></div>
+                            <p class="service-description">Заказы, каталог клиентов и товаров, смена статуса, пагинация и события.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8000/docs">Swagger UI</a>
+                                <a class="service-link neutral" href="http://localhost:8000/openapi.json">OpenAPI</a>
+                                <a class="service-link neutral" href="http://localhost:8000/health">Health</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/restapi.html">Инструкция</a>
+                                <code class="endpoint">localhost:8000 · ws://localhost:8000/ws/orders</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">GraphQL API</h4><span class="service-kind">Strawberry</span></div>
+                            <p class="service-description">Запросы заказов, мутации и интерактивный GraphiQL. Использует общую PostgreSQL.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8001/graphql">GraphiQL</a>
+                                <a class="service-link neutral" href="http://localhost:8001/health">Health</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/graphql.html">Инструкция</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">WebSocket API</h4><span class="service-kind">Каналы</span></div>
+                            <p class="service-description">WebSocket-команды и формат сообщений описаны в отдельной инструкции. Swagger содержит только HTTP-маршруты проверки, статистики и broadcast.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8002/docs">HTTP API (Swagger)</a>
+                                <a class="service-link neutral" href="http://localhost:8002/health">Health</a>
+                                <a class="service-link neutral" href="http://localhost:8002/stats">Статистика</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/websocket.html">Инструкция WebSocket</a>
+                                <code class="endpoint">ws://localhost:8002/ws?channel=general</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">gRPC</h4><span class="service-kind">Protobuf</span></div>
+                            <p class="service-description">Вызывайте методы OrderService в браузерном gRPC UI или подключайте собственный gRPC-клиент.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8084">Открыть gRPC UI</a>
+                                <a class="service-link neutral" href="http://localhost:8090/proto/grpc/order.proto">Скачать .proto</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/grpc.html">Инструкция gRPC</a>
+                                <code class="endpoint">localhost:50051</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">SOAP</h4><span class="service-kind">WSDL</span></div>
+                            <p class="service-description">Получение заказа через SOAP. Импортируйте WSDL в SOAP-клиент, чтобы вызвать операцию GetOrder.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8082/?wsdl">Открыть WSDL</a>
+                                <a class="service-link neutral" href="http://localhost:8082/health">Health</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/soap.html">Инструкция SOAP</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="api">
+                            <div class="service-top"><h4 class="service-name">API Playground</h4><span class="service-kind">Интерфейс</span></div>
+                            <p class="service-description">Интерактивные запросы REST и GraphQL, WebSocket-клиент и просмотр ответов.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8091">Запустить Playground</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/playground.html">Инструкция Playground</a>
+                                <a class="service-link neutral" href="http://localhost:8090/frontends/README.html">README</a>
+                            </div>
+                        </article>
                     </div>
+                </section>
 
-                    <div class="card">
-                        <div class="card-title">
-                            Redpanda / Kafka
-                            <span class="chip">Broker</span>
-                        </div>
-                        <div class="card-text">
-                            Брокер Kafka API. Внешний адрес для Kafka-клиента — localhost:9092, адрес внутри Compose — kafka:9092.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8081" target="_blank"
-                                rel="noopener noreferrer">Открыть Kafka UI</a>
-                            <code class="endpoint">localhost:9092</code>
-                            <a class="link" href="http://localhost:9644/v1/status/ready" target="_blank"
-                                rel="noopener noreferrer">Проверка брокера</a>
-                        </div>
+                <section class="service-section" id="data" data-section="data" aria-labelledby="data-heading">
+                    <h3 class="section-heading" id="data-heading">Данные и сообщения</h3>
+                    <p class="section-subtitle">База, брокер и фоновые обработчики событий.</p>
+                    <div class="service-grid">
+                        <article class="service-card" data-category="data">
+                            <div class="service-top"><h4 class="service-name">PostgreSQL 18</h4><span class="service-kind">База</span></div>
+                            <p class="service-description">Общая база заказов, клиентов, товаров и журнала событий. Подключение с хоста через DBeaver.</p>
+                            <div class="service-links">
+                                <code class="endpoint">127.0.0.1:15432 · qa_kit · qa / qa</code>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/start.html">Инструкция PostgreSQL</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="data">
+                            <div class="service-top"><h4 class="service-name">Metabase</h4><span class="service-kind optional">Дополнительно</span></div>
+                            <p class="service-description">BI-запросы и дашборды по PostgreSQL. Отдельный Compose-профиль; не включён в обычный запуск.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:3001">Metabase</a>
+                                <a class="service-link neutral" href="http://localhost:8090/frontends/README.html">Инструкция настройки</a>
+                                <code class="endpoint">Запуск: docker compose --profile analytics up -d metabase</code>
+                                <code class="endpoint">Пользователь БД: metabase_reader (read-only)</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="data">
+                            <div class="service-top"><h4 class="service-name">Redpanda / Kafka</h4><span class="service-kind">Брокер</span></div>
+                            <p class="service-description">Kafka API: REST публикует заказы в order_events, WebSocket API — в ws_events.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8081">Kafka UI</a>
+                                <a class="service-link neutral" href="http://localhost:9644/v1/status/ready">Проверить брокер</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/kafka.html">Инструкция Kafka</a>
+                                <code class="endpoint">Клиент хоста: localhost:9092 · Compose: kafka:9092</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="data">
+                            <div class="service-top"><h4 class="service-name">Kafka Worker</h4><span class="service-kind background">Фоновый</span></div>
+                            <p class="service-description">Читает order_events и сохраняет их в PostgreSQL. Отдельной веб-страницы нет.</p>
+                            <div class="service-links">
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/kafka.html">Инструкция Kafka Worker</a>
+                                <code class="endpoint">docker compose logs -f worker-kafka</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="data">
+                            <div class="service-top"><h4 class="service-name">PostgreSQL 16</h4><span class="service-kind optional">Только миграция</span></div>
+                            <p class="service-description">Старый кластер запускается только при миграции данных в PostgreSQL 18.</p>
+                            <div class="service-links">
+                                <code class="endpoint">127.0.0.1:15433 · профиль pg16-migration</code>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/start.html">Инструкция миграции</a>
+                            </div>
+                        </article>
                     </div>
+                </section>
 
-                    <div class="card">
-                        <div class="card-title">
-                            Worker Kafka
-                            <span class="chip">Фоновый</span>
-                        </div>
-                        <div class="card-text">
-                            Читает события заказов из Kafka и записывает их в PostgreSQL. Веб-страницы нет.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
-                                rel="noopener noreferrer">Логи в Kibana</a>
-                            <code class="endpoint">docker compose logs -f worker-kafka</code>
-                        </div>
+                <section class="service-section" id="observability" data-section="observability" aria-labelledby="observability-heading">
+                    <h3 class="section-heading" id="observability-heading">Наблюдаемость</h3>
+                    <p class="section-subtitle">Логи, метрики сервисов и метрики контейнеров.</p>
+                    <div class="service-grid">
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Elasticsearch</h4><span class="service-kind">Хранилище логов</span></div>
+                            <p class="service-description">Индексирует контейнерные логи, которые собирает Filebeat.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:9200">API</a>
+                                <a class="service-link neutral" href="http://localhost:9200/_cluster/health?pretty">Состояние кластера</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Elasticsearch</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Kibana</h4><span class="service-kind">Поиск логов</span></div>
+                            <p class="service-description">Открывайте Discover для поиска и анализа логов после настройки data view.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:5601">Открыть Kibana</a>
+                                <a class="service-link neutral" href="http://localhost:5601/app/discover">Discover</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Kibana</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Filebeat</h4><span class="service-kind background">Фоновый</span></div>
+                            <p class="service-description">Собирает логи контейнеров и отправляет их в Elasticsearch.</p>
+                            <div class="service-links">
+                                <code class="endpoint">docker compose logs -f filebeat</code>
+                                <a class="service-link neutral" href="http://localhost:5601/app/discover">Логи в Kibana</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Filebeat</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Prometheus</h4><span class="service-kind">Метрики</span></div>
+                            <p class="service-description">Собирает метрики REST, GraphQL, Node Exporter и cAdvisor.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:9090">Открыть Prometheus</a>
+                                <a class="service-link neutral" href="http://localhost:9090/targets">Цели сбора</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Prometheus</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Grafana</h4><span class="service-kind">Дашборды</span></div>
+                            <p class="service-description">Дашборд QA Kit подключён к Prometheus. Демо-вход: admin / admin.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:3000">Открыть Grafana</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Grafana</a>
+                                <code class="endpoint">docker compose up -d prometheus grafana</code>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Node Exporter</h4><span class="service-kind">Метрики узла</span></div>
+                            <p class="service-description">Экспортирует метрики среды Linux Docker, доступные Prometheus.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:9100/metrics">Метрики</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Node Exporter</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">cAdvisor</h4><span class="service-kind">Метрики контейнеров</span></div>
+                            <p class="service-description">Показывает использование ресурсов Docker-контейнерами и отдаёт метрики.</p>
+                            <div class="service-links">
+                                <a class="service-link" href="http://localhost:8083">Открыть cAdvisor</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция cAdvisor</a>
+                            </div>
+                        </article>
+                        <article class="service-card" data-category="observability">
+                            <div class="service-top"><h4 class="service-name">Sentry SDK</h4><span class="service-kind optional">Опционально</span></div>
+                            <p class="service-description">Python-сервисы могут отправлять ошибки по SENTRY_DSN. Локальный сервер Sentry не входит в Compose.</p>
+                            <div class="service-links">
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/observability.html">Инструкция Sentry</a>
+                            </div>
+                        </article>
                     </div>
+                </section>
 
-                    <div class="card">
-                        <div class="card-title">
-                            PostgreSQL 16
-                            <span class="chip">Только миграция</span>
-                        </div>
-                        <div class="card-text">
-                            Старый кластер запускается только по профилю миграции; обычно он выключен. Нужен для переноса
-                            существующих данных в PostgreSQL 18.
-                        </div>
-                        <div class="links">
-                            <code class="endpoint">127.0.0.1:15433</code>
-                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Инструкция миграции</a>
-                        </div>
+                <section class="service-section" id="tools" data-section="tools" aria-labelledby="tools-heading">
+                    <h3 class="section-heading" id="tools-heading">Инструменты проекта</h3>
+                    <div class="service-grid">
+                        <article class="service-card" data-category="tools">
+                            <div class="service-top"><h4 class="service-name">Портал сервисов</h4><span class="service-kind">Навигация</span></div>
+                            <p class="service-description">Этот каталог — стартовая точка по сервисам, адресам, способам подключения и проверкам.</p>
+                            <div class="service-links">
+                                <a class="service-link neutral" href="http://localhost:8090/frontends/README.html">README фронтенда</a>
+                                <a class="service-link neutral" href="http://localhost:8090/docs/guides/start.html">Руководство по запуску</a>
+                            </div>
+                        </article>
                     </div>
-                </div>
+                </section>
 
-                <h2 class="sections-title" id="observability-heading">Логи, метрики и ошибки</h2>
-                <div class="section-row">
-                    <div class="card">
-                        <div class="card-title">
-                            Elasticsearch
-                            <span class="chip">API поиска</span>
-                        </div>
-                        <div class="card-text">
-                            Индекс логов и API для поиска. Откройте корневой JSON-ответ или проверьте состояние кластера.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:9200" target="_blank"
-                                rel="noopener noreferrer">Elasticsearch API</a>
-                            <a class="link" href="http://localhost:9200/_cluster/health?pretty" target="_blank"
-                                rel="noopener noreferrer">Состояние кластера</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Kibana
-                            <span class="chip">Логи</span>
-                        </div>
-                        <div class="card-text">
-                            Анализ логов, поиск запросов, визуализация ошибок и задержек. Логи контейнеров собирает
-                            Filebeat.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:5601" target="_blank"
-                                rel="noopener noreferrer">Открыть Kibana</a>
-                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
-                                rel="noopener noreferrer">Поиск логов</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Filebeat
-                            <span class="chip">Фоновый сборщик</span>
-                        </div>
-                        <div class="card-text">
-                            Собирает логи контейнеров и отправляет их в Elasticsearch. Отдельной страницы нет; просматривайте
-                            данные в Kibana.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:5601/app/discover" target="_blank"
-                                rel="noopener noreferrer">Логи в Kibana</a>
-                            <code class="endpoint">docker compose logs -f filebeat</code>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Prometheus и Grafana
-                            <span class="chip">Метрики</span>
-                        </div>
-                        <div class="card-text">
-                            Prometheus хранит и запрашивает метрики, Grafana показывает дашборды. Демо-вход Grafana:
-                            <code>admin / admin</code>.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:9090" target="_blank"
-                                rel="noopener noreferrer">Prometheus</a>
-                            <a class="link" href="http://localhost:9090/targets" target="_blank"
-                                rel="noopener noreferrer">Цели сбора</a>
-                            <a class="link" href="http://localhost:3000" target="_blank"
-                                rel="noopener noreferrer">Grafana</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Node Exporter
-                            <span class="chip">Метрики хоста</span>
-                        </div>
-                        <div class="card-text">
-                            Отдаёт системные метрики для Prometheus. Это endpoint с текстовым форматом, не веб-панель.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:9100/metrics" target="_blank"
-                                rel="noopener noreferrer">Открыть метрики</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            cAdvisor
-                            <span class="chip">Метрики контейнеров</span>
-                        </div>
-                        <div class="card-text">
-                            Показывает сведения и метрики Docker-контейнеров.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8083" target="_blank"
-                                rel="noopener noreferrer">Открыть cAdvisor</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Sentry
-                            <span class="chip">Опционально</span>
-                        </div>
-                        <div class="card-text">
-                            Отправка ошибок Python-сервисов во внешний проект Sentry включается через SENTRY_DSN.
-                            Локальный сервер Sentry в Compose не развёрнут.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8090/frontends/README.md">Настройка</a>
-                        </div>
-                    </div>
-                </div>
-
-                <h2 class="sections-title" id="tools-heading">Интерфейсы и помощь</h2>
-                <div class="section-row">
-                    <div class="card">
-                        <div class="card-title">
-                            API Playground
-                            <span class="chip">DevTools</span>
-                        </div>
-                        <div class="card-text">
-                            Отправляйте REST и GraphQL-запросы, подключайтесь к WebSocket и наблюдайте трафик во вкладке
-                            Network браузерных DevTools.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8091" target="_blank"
-                                rel="noopener noreferrer">Открыть Playground</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/restapi.md">REST-инструкция</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/graphql.md">GraphQL-инструкция</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/websocket.md">WebSocket-инструкция</a>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-title">
-                            Портал сервисов
-                            <span class="chip">Навигация</span>
-                        </div>
-                        <div class="card-text">
-                            Эта страница — каталог сервисов и точка входа в локальный стенд. Рядом доступны инструкции
-                            по запуску и подключению к базе.
-                        </div>
-                        <div class="links">
-                            <a class="link" href="http://localhost:8090" target="_blank"
-                                rel="noopener noreferrer">Портал</a>
-                            <a class="link" href="http://localhost:8090/docs/guides/start.md">Запуск и подключение</a>
-                            <a class="link" href="http://localhost:8090/frontends/README.md">README фронтенда</a>
-                        </div>
-                    </div>
-                </div>
+                <p class="empty-state" id="empty-state" hidden>Не нашлось сервисов по этому запросу. Очистите поиск или выберите «Все».</p>
             </section>
         </main>
 
+        <section class="help-strip" id="help" aria-label="Быстрая помощь">
+            <article class="help-card">
+                <h2>Локальные руководства</h2>
+                <p>Пошаговые инструкции и схемы доступны из самого портала, без перехода на внешний репозиторий.</p>
+                <div class="help-links">
+                    <a href="http://localhost:8090/docs/guides/start.html">Запуск и PostgreSQL</a>
+                    <a href="http://localhost:8090/docs/guides/restapi.html">REST</a>
+                    <a href="http://localhost:8090/docs/guides/graphql.html">GraphQL</a>
+                    <a href="http://localhost:8090/docs/guides/kafka.html">Kafka</a>
+                    <a href="http://localhost:8090/docs/guides/websocket.html">WebSocket</a>
+                    <a href="http://localhost:8090/docs/guides/grpc.html">gRPC</a>
+                    <a href="http://localhost:8090/docs/guides/soap.html">SOAP</a>
+                    <a href="http://localhost:8090/docs/guides/playground.html">Playground</a>
+                    <a href="http://localhost:8090/docs/guides/observability.html">Логи и метрики</a>
+                </div>
+            </article>
+            <article class="help-card">
+                <h2>Стенд не отвечает?</h2>
+                <p>Сначала проверьте состояние и логи. Не удаляйте volumes: в них хранятся данные базы и сервисов.</p>
+                <div class="help-links">
+                    <span class="mono">docker compose ps</span>
+                    <span class="mono">docker compose logs -f &lt;service&gt;</span>
+                    <span class="mono">docker compose down</span>
+                </div>
+            </article>
+        </section>
+
         <footer>
-            <div>QA Kit • автор и сопровождающий текущей редакции: alekskobelev</div>
-            <div>
-                <a class="footer-link" href="http://localhost:8090/frontends/README.md">README фронтенда</a>
-            </div>
+            <span>QA Kit · локальный учебный стенд</span>
+            <a href="http://localhost:8090/frontends/README.html">О фронтендах проекта</a>
         </footer>
     </div>
+
+    <script>
+        for (const link of document.querySelectorAll('a[href^="http://localhost:"]')) {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+        }
+
+        const searchInput = document.querySelector("#service-search");
+        const filterButtons = [...document.querySelectorAll("[data-filter]")];
+        const cards = [...document.querySelectorAll(".service-card")];
+        const sections = [...document.querySelectorAll(".service-section")];
+        const resultCount = document.querySelector("#result-count");
+        const emptyState = document.querySelector("#empty-state");
+        let activeFilter = "all";
+
+        function updateCatalog() {
+            const query = searchInput.value.trim().toLocaleLowerCase("ru");
+            let visible = 0;
+
+            for (const card of cards) {
+                const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
+                const matchesQuery = !query || card.textContent.toLocaleLowerCase("ru").includes(query);
+                card.hidden = !(matchesCategory && matchesQuery);
+                if (!card.hidden) visible += 1;
+            }
+
+            for (const section of sections) {
+                section.hidden = !section.querySelector(".service-card:not([hidden])");
+            }
+
+            resultCount.textContent = `Показано: ${visible} из ${cards.length}`;
+            emptyState.hidden = visible !== 0;
+        }
+
+        searchInput.addEventListener("input", updateCatalog);
+        for (const button of filterButtons) {
+            button.addEventListener("click", () => {
+                activeFilter = button.dataset.filter;
+                for (const filter of filterButtons) {
+                    filter.setAttribute("aria-pressed", String(filter === button));
+                }
+                updateCatalog();
+            });
+        }
+
+        updateCatalog();
+    </script>
 </body>
 
 </html>

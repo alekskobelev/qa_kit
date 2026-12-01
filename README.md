@@ -44,9 +44,10 @@ docker compose ps
 | Node Exporter | http://localhost:9100/metrics |
 | cAdvisor | http://localhost:8083 |
 | PostgreSQL 18 | `127.0.0.1:15432` |
+| Metabase | http://localhost:3001 |
 
 Подробные параметры подключения к PostgreSQL, включая сохранение данных при переходе с версии 16, приведены в [руководстве по запуску](docs/guides/start.md).
-Фоновые Worker Kafka и Filebeat не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`. Полный каталог сервисов и порядок работы — в [README фронтенда](frontends/README.md).
+Metabase — дополнительный сервис Compose-профиля `analytics`, он запускается отдельно и подключается к PostgreSQL через read-only роль; инструкции по первичной настройке — в [README фронтенда](frontends/README.md). Фоновые Worker Kafka и Filebeat не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`. Полный каталог сервисов и порядок работы — в [README фронтенда](frontends/README.md).
 
 # 🧩 Структура проекта
 
@@ -81,12 +82,12 @@ qa_kit/
 |---|---|
 | Backend | Python 3.15, FastAPI, SQLAlchemy |
 | Messaging | Redpanda 24.1.9 (Kafka API), Kafka UI 0.7.2 |
-| Database | PostgreSQL 18 |
+| Database | PostgreSQL 18, Metabase 0.65.7 |
 | API | REST, GraphQL, gRPC, SOAP, WebSocket |
 | Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 (опционально) |
 | Frontend | Статические HTML/CSS/JavaScript, Nginx 1.29 |
 
-Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.15 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0 — последнюю опубликованную версию библиотеки; совместимость этой legacy-зависимости с Python 3.15 требует проверки. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
+Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.15 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0; приложение регистрирует совместимые импорты `six.moves` из стандартной библиотеки до загрузки Spyne. gRPC UI доступен локально на http://localhost:8084 и получает схему через server reflection. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
 
 ---
 

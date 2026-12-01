@@ -9,20 +9,22 @@
 3. Откройте [Портал сервисов](http://localhost:8090) и перейдите в [API Playground](http://localhost:8091).
 4. В Playground создайте заказ через REST (`POST /orders`) или GraphQL, затем откройте Kafka UI и проверьте событие в `order_events`. Worker Kafka записывает событие в PostgreSQL. Логи сервисов смотрите в Kibana, метрики — в Prometheus/Grafana.
 
-Полная команда запускает все сервисы, включая Prometheus и Grafana. Если поднимаете только часть стенда, запустите мониторинг отдельно: `docker compose up -d prometheus grafana`.
+Полная команда запускает основной стенд, включая Prometheus и Grafana. Metabase вынесен в дополнительный профиль `analytics`, чтобы его большой образ не задерживал запуск остальных сервисов.
 
 ## Каталог сервисов
 
 | Сервис | Адрес | Как использовать |
 |---|---|---|
 | Портал | http://localhost:8090 | Каталог ссылок и порядок работы |
-| API Playground | http://localhost:8091 | REST, GraphQL и WebSocket; DevTools → Network показывает трафик |
+| API Playground | http://localhost:8091 | REST, GraphQL, WebSocket и встроенный gRPC UI; DevTools → Network показывает трафик |
 | REST API | http://localhost:8000/docs | Swagger UI; OpenAPI: `/openapi.json`; проверка: `/health`; legacy WS: `ws://localhost:8000/ws/orders` |
 | GraphQL API | http://localhost:8001/graphql | GraphiQL и запросы/мутации |
-| WebSocket API | http://localhost:8002/docs | Swagger, статистика `/stats`; WS: `ws://localhost:8002/ws?channel=general` |
+| WebSocket API | http://localhost:8002/docs | Swagger описывает только HTTP health/stats/broadcast; протокол WS: `ws://localhost:8002/ws?channel=general`, см. отдельную WebSocket-инструкцию |
 | SOAP API | http://localhost:8082/?wsdl | WSDL для SOAP-клиента; проверка: `/health` |
-| gRPC | `localhost:50051` | Веб-страницы нет; схема доступна локально по адресу http://localhost:8090/proto/grpc/order.proto |
+| gRPC UI | http://localhost:8084 | Браузерный клиент для `OrderService`; schema discovery через server reflection |
+| gRPC API | `localhost:50051` | Методы `GetOrder`, `CreateOrder`, `ChangeStatus`; схема: http://localhost:8090/proto/grpc/order.proto |
 | PostgreSQL 18 | `127.0.0.1:15432` | DBeaver или другой клиент; БД `qa_kit`, пользователь/пароль `qa` |
+| Metabase | http://localhost:3001 | BI-интерфейс; при первом запуске создайте администратора, затем добавьте PostgreSQL |
 | Kafka API (Redpanda) | `localhost:9092` | Адрес внешнего Kafka-клиента; внутри Compose — `kafka:9092` |
 | Redpanda Admin API | http://localhost:9644/v1/status/ready | Проверка готовности брокера |
 | Kafka UI | http://localhost:8081 | Брокер, топики и сообщения |
@@ -35,7 +37,23 @@
 
 PostgreSQL 16 (`127.0.0.1:15433`) и профиль `pg16-migration` предназначены только для переноса старых данных и по умолчанию не запускаются.
 
-Портал раздаёт руководства проекта из `/docs/guides/` и схему gRPC из `/proto/grpc/`, поэтому ссылки на инструкции и `.proto` работают локально без GitHub. После изменения документации или схемы пересоберите портал: `docker compose up -d --build portal`.
+Портал показывает отдельные инструкции для REST, GraphQL, WebSocket, gRPC, SOAP, API Playground и наблюдаемости. Страницы доступны под `/docs/guides/*.html`, исходники остаются в `docs/guides/*.md`. Схема gRPC доступна локально в `/proto/grpc/`. После изменения документации или схемы пересоберите портал: `docker compose up -d --build portal`.
+
+### Настройка подключения Metabase
+
+Чтобы запустить Metabase вместе с зависимостями и обновлённым порталом, выполните из корня проекта `docker compose --profile analytics up -d --build portal metabase`.
+
+Metabase работает на `http://localhost:3001` (порт 3000 занят Grafana). При первом открытии создайте локального администратора, выберите добавление базы PostgreSQL и введите:
+
+| Поле | Значение |
+|---|---|
+| Host | `postgres` |
+| Port | `5432` |
+| Database name | `qa_kit` |
+| Username | `metabase_reader` |
+| Password | `metabase_readonly` по умолчанию |
+
+Это read-only учётная запись: она может читать таблицы и последовательности, но не изменять данные. Чтобы изменить пароль, задайте `METABASE_DB_PASSWORD` в корневом `.env` (создайте его из `.env.example`), затем примените его командами `docker compose --profile analytics up -d --force-recreate metabase-db-setup metabase`. Учётная запись и права создаются повторно при запуске, включая уже существующий том PostgreSQL. Состояние Metabase (дашборды, вопросы и учётная запись администратора) сохраняется в отдельном Docker-томе `metabase_data`.
 
 `worker-kafka` и Filebeat работают в фоне, отдельного веб-интерфейса у них нет. Worker читает события и сохраняет их в PostgreSQL; Filebeat собирает логи контейнеров в Elasticsearch. Логи можно открыть в Kibana либо получить командами `docker compose logs -f worker-kafka` и `docker compose logs -f filebeat`.
 
@@ -56,4 +74,6 @@ Python-сервисы отправляют ошибки в Sentry, если в �
 docker compose up -d --build portal playground
 ```
 
-Адреса API и WebSocket указаны в `playground/index.html`. Если интерфейс открыт не на том же компьютере, замените `localhost` на адрес Docker-хоста и проверьте настройки CORS сервисов. Интерфейсы поддерживают узкие экраны, клавиатурный фокус и системную настройку уменьшения анимации.
+Playground содержит REST-конструктор с методами, query-параметрами, headers и JSON body; панель ответа показывает статус, длительность, размер и заголовки. Доступны копирование ответа, скачивание, cURL, отмена долгого запроса, история в браузере и готовые примеры. Для GraphQL есть шаблоны query/mutation и variables, для WebSocket — шаблоны сообщений и журнал событий. gRPC UI встроен через сервис `grpcui` на порту 8084 и использует server reflection; при необходимости его можно открыть отдельно.
+
+Адреса сервисов настраиваются в меню «Среда запросов» и сохраняются в браузере. По умолчанию hostname берётся из адреса, с которого открыт Playground. При доступе с другого компьютера укажите адрес Docker-хоста и проверьте настройки CORS сервисов. Интерфейсы поддерживают узкие экраны, клавиатурный фокус и системную настройку уменьшения анимации.

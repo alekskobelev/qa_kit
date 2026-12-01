@@ -51,18 +51,6 @@ class HealthResponse(BaseModel):
 
 app = FastAPI(title="QA Kit REST API", version="0.1.0")
 
-for _ in range(10):
-    try:
-        Base.metadata.create_all(bind=engine)
-        break
-    except OperationalError as exc:
-        last_database_error = exc
-        time.sleep(2)
-else:
-    raise RuntimeError(
-        "PostgreSQL is unavailable after 10 startup attempts"
-    ) from last_database_error
-
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
     "http://localhost:8090,http://localhost:8091,http://127.0.0.1:8090,http://127.0.0.1:8091",

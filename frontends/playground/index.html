@@ -3,21 +3,31 @@
 
 <head>
     <meta charset="utf-8">
-    <title>QA Kit — Playground API</title>
+    <title>QA Kit — API Playground</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Интерактивная площадка QA Kit для тестирования REST, GraphQL и WebSocket API.">
-    <meta name="theme-color" content="#f3f6fb">
+    <meta name="description" content="Рабочее место для тестирования REST, GraphQL и WebSocket API в QA Kit.">
+    <meta name="theme-color" content="#f3f7f5">
     <style>
         :root {
             color-scheme: light;
-            --bg: #f3f6fb;
-            --card-bg: #ffffff;
-            --accent: #5647d9;
-            --accent-soft: rgba(86, 71, 217, 0.1);
-            --border: #e1e7f0;
-            --text: #172033;
-            --muted: #5d6b80;
-            --danger: #b42318;
+            --page: #f3f7f5;
+            --surface: #ffffff;
+            --surface-soft: #f7faf8;
+            --ink: #17251f;
+            --muted: #718078;
+            --line: #e2ebe6;
+            --accent: #087c5a;
+            --accent-hover: #066447;
+            --accent-soft: #e8f5ef;
+            --nav: #14251e;
+            --nav-muted: #a7b9af;
+            --danger: #b42332;
+            --danger-soft: #fff0f1;
+            --warning: #9a5b08;
+            --code: #101b17;
+            --code-ink: #e3eee8;
+            --shadow: 0 18px 50px rgba(27, 55, 42, .08);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
 
         * {
@@ -25,356 +35,1092 @@
         }
 
         body {
-            margin: 0;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: radial-gradient(circle at 10% 0%, #e8eaff, transparent 32%), var(--bg);
-            color: var(--text);
+            min-width: 320px;
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: stretch;
-            padding: 28px 20px;
+            margin: 0;
+            background: var(--page);
+            color: var(--ink);
+            font-size: 14px;
         }
 
-        .shell {
-            width: 100%;
-            max-width: 1360px;
-            background: rgba(255, 255, 255, 0.9);
-            border-radius: 24px;
-            border: 1px solid #ffffff;
-            box-shadow: 0 24px 70px rgba(31, 45, 80, 0.1);
-            padding: clamp(16px, 2.5vw, 30px);
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            align-items: center;
-            flex-wrap: wrap;
-            padding-bottom: 14px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .logo {
-            width: 116px;
-            height: 40px;
-            border-radius: 999px;
-            background: linear-gradient(135deg, #292759, #5647d9);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            color: #ffffff;
-            letter-spacing: 0.06em;
-            font-size: 13px;
-            white-space: nowrap;
-        }
-
-        .brand-text {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .brand-title {
-            font-size: 16px;
-            font-weight: 600;
-        }
-
-        .brand-subtitle {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .hint {
-            font-size: 12px;
-            color: var(--muted);
-            max-width: 320px;
-        }
-
-        main {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        @media (max-width: 1000px) {
-            main {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 680px) {
-            main {
-                grid-template-columns: minmax(0, 1fr);
-            }
-        }
-
-        .card {
-            background: var(--card-bg);
-            border-radius: 18px;
-            border: 1px solid var(--border);
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .card-title {
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        .chip {
-            font-size: 11px;
-            padding: 4px 8px;
-            border-radius: 999px;
-            border: 1px solid #d8deea;
-            color: var(--muted);
-        }
-
-        .card-text {
-            font-size: 13px;
-            color: var(--muted);
-            line-height: 1.55;
-        }
-
-        .field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: 4px;
-        }
-
-        .field label {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
+        button,
         input,
-        textarea,
-        select {
-            width: 100%;
-            border-radius: 10px;
-            border: 1px solid #d5dce8;
-            background: #ffffff;
-            color: var(--text);
-            padding: 9px 10px;
-            font-size: 13px;
-            font-family: inherit;
-        }
-
+        select,
         textarea {
-            min-height: 148px;
-            resize: vertical;
-        }
-
-        .row {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-            flex-wrap: wrap;
+            font: inherit;
         }
 
         button {
-            border-radius: 999px;
-            border: 1px solid #d5dce8;
-            background: #ffffff;
-            color: var(--text);
-            font-size: 13px;
-            font-weight: 600;
-            padding: 8px 12px;
             cursor: pointer;
-            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-        }
-
-        button.primary {
-            background: var(--accent);
-            border-color: transparent;
-            color: #ffffff;
-        }
-
-        button.danger {
-            border-color: #f2c5c1;
-            background: #fff6f5;
-            color: var(--danger);
-        }
-
-        button:hover:not(:disabled) {
-            transform: translateY(-1px);
-            border-color: var(--accent);
-        }
-
-        button.primary:hover:not(:disabled) {
-            background: #4234c0;
         }
 
         button:disabled {
-            opacity: 0.5;
-            cursor: default;
+            cursor: not-allowed;
+            opacity: .48;
         }
 
-        .output {
-            margin-top: 6px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: #111827;
-            color: #e5e7eb;
-            padding: 12px;
-            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-            font-size: 12px;
-            max-height: 320px;
-            overflow: auto;
-            white-space: pre-wrap;
-            word-break: break-word;
+        .topbar {
+            position: sticky;
+            z-index: 5;
+            top: 0;
+            display: flex;
+            min-height: 68px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, .96);
+            padding: 0 28px;
+            backdrop-filter: blur(12px);
         }
 
-        .pager {
+        .brand,
+        .top-actions,
+        .brand-mark,
+        .target-summary,
+        .target-row,
+        .heading-row,
+        .heading-meta,
+        .panel-heading,
+        .panel-actions,
+        .request-line,
+        .request-toolbar,
+        .response-meta,
+        .response-actions,
+        .field-heading,
+        .ws-toolbar,
+        .ws-status,
+        .ws-log-heading,
+        .collection-heading,
+        .history-heading {
             display: flex;
             align-items: center;
-            gap: 6px;
-            margin-top: 6px;
-            flex-wrap: wrap;
-            font-size: 12px;
-            color: var(--muted);
         }
 
-        .pager button {
-            padding: 3px 8px;
+        .brand {
+            gap: 11px;
+            min-width: 0;
         }
 
-        .pager-label {
-            font-size: 12px;
-            color: var(--muted);
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            justify-content: center;
+            border-radius: 11px;
+            background: var(--accent);
+            color: white;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -.06em;
         }
 
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 12px;
-            font-family: inherit;
+        .brand-name {
+            font-size: 15px;
+            font-weight: 750;
+            letter-spacing: -.02em;
         }
 
-        .data-table th,
-        .data-table td {
-            border-bottom: 1px solid #334155;
-            padding: 7px 9px;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        .data-table th {
-            position: sticky;
-            top: 0;
-            background: #1f2937;
-            color: #f3f4f6;
-            font-weight: 600;
-        }
-
-        .data-table td.status-cell {
-            font-weight: 600;
-        }
-
-        .status {
-            font-size: 11px;
-            color: var(--muted);
-            display: flex;
-            justify-content: space-between;
+        .brand-subtitle {
             margin-top: 2px;
-        }
-
-        .status span {
-            max-width: 60%;
-        }
-
-        .status-indicator {
-            font-size: 11px;
-        }
-
-        .status-indicator.ok {
-            color: #15803d;
-        }
-
-        .status-indicator.err {
-            color: var(--danger);
-        }
-
-        footer {
-            margin-top: 6px;
-            font-size: 11px;
             color: var(--muted);
-            display: flex;
-            justify-content: space-between;
-            gap: 6px;
-            flex-wrap: wrap;
+            font-size: 11px;
         }
 
-        a {
-            color: var(--accent);
+        .top-actions {
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .target-settings {
+            position: relative;
+        }
+
+        .target-settings summary {
+            display: flex;
+            height: 36px;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: var(--surface);
+            padding: 0 12px;
+            color: var(--ink);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 650;
+            list-style: none;
+        }
+
+        .target-settings summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .target-settings summary::before {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #27a36d;
+            content: "";
+        }
+
+        .target-panel {
+            position: absolute;
+            top: 44px;
+            right: 0;
+            z-index: 10;
+            width: min(390px, calc(100vw - 32px));
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            padding: 16px;
+        }
+
+        .target-panel h2 {
+            margin: 0 0 4px;
+            font-size: 14px;
+        }
+
+        .target-panel > p {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .target-row {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .target-row label,
+        .field-label {
+            color: #53645b;
+            font-size: 11px;
+            font-weight: 650;
+        }
+
+        .target-row input {
+            width: 100%;
+            height: 36px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            padding: 0 10px;
+            color: var(--ink);
+        }
+
+        .target-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .top-link {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
             text-decoration: none;
         }
 
-        input:focus-visible,
-        textarea:focus-visible,
-        select:focus-visible,
-        button:focus-visible,
-        a:focus-visible {
-            outline: 3px solid rgba(86, 71, 217, 0.32);
+        .top-link:hover {
+            color: var(--accent);
+        }
+
+        .app-layout {
+            display: grid;
+            min-height: calc(100vh - 68px);
+            grid-template-columns: 244px minmax(0, 1fr);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 23px;
+            border-right: 1px solid #263b32;
+            background: var(--nav);
+            padding: 22px 14px 18px;
+            color: #f1f7f3;
+        }
+
+        .side-label {
+            margin: 0 10px 9px;
+            color: var(--nav-muted);
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .protocol-nav,
+        .collection-list,
+        .history-list {
+            display: grid;
+            gap: 5px;
+        }
+
+        .nav-button,
+        .collection-item,
+        .history-item {
+            width: 100%;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #d3e1d9;
+            text-align: left;
+        }
+
+        .nav-button {
+            display: flex;
+            min-height: 42px;
+            align-items: center;
+            gap: 11px;
+            padding: 0 10px;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .nav-button:hover,
+        .collection-item:hover,
+        .history-item:hover {
+            background: rgba(255, 255, 255, .07);
+        }
+
+        .nav-button[aria-current="page"] {
+            background: #244b3b;
+            color: #ffffff;
+        }
+
+        .nav-icon {
+            display: grid;
+            width: 22px;
+            height: 22px;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 6px;
+            color: #b9daca;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .sidebar-section {
+            min-height: 0;
+        }
+
+        .collection-heading,
+        .history-heading {
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0 8px 8px;
+        }
+
+        .collection-heading .side-label,
+        .history-heading .side-label {
+            margin: 0;
+        }
+
+        .quiet-button {
+            border: 0;
+            background: transparent;
+            padding: 3px 4px;
+            color: var(--nav-muted);
+            font-size: 10px;
+        }
+
+        .quiet-button:hover {
+            color: #ffffff;
+        }
+
+        .collection-item {
+            display: grid;
+            grid-template-columns: 37px minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            min-height: 36px;
+            padding: 6px 8px;
+            font-size: 11px;
+        }
+
+        .method-tag {
+            color: #71d5a5;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        .collection-name,
+        .collection-path,
+        .history-title,
+        .history-subtitle {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .collection-details {
+            display: block;
+            min-width: 0;
+        }
+
+        .collection-path {
+            margin-top: 3px;
+            color: var(--nav-muted);
+            font-size: 9px;
+        }
+
+        .history-item {
+            display: block;
+            padding: 8px;
+        }
+
+        .history-title {
+            display: block;
+            color: #dce8e1;
+            font-size: 10px;
+            font-weight: 650;
+        }
+
+        .history-subtitle {
+            display: block;
+            margin-top: 3px;
+            color: var(--nav-muted);
+            font-size: 9px;
+        }
+
+        .sidebar-empty {
+            margin: 6px 9px;
+            color: var(--nav-muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .sidebar-foot {
+            margin-top: auto;
+            border-top: 1px solid rgba(255, 255, 255, .1);
+            padding: 14px 9px 0;
+            color: var(--nav-muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .content {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px clamp(18px, 3vw, 42px) 40px;
+        }
+
+        .heading-row {
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 21px;
+        }
+
+        .eyebrow {
+            margin: 0 0 7px;
+            color: var(--accent);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(24px, 3vw, 32px);
+            letter-spacing: -.045em;
+        }
+
+        .page-description {
+            margin: 7px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .target-badge {
+            display: inline-flex;
+            max-width: 280px;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid #d5e8dc;
+            border-radius: 999px;
+            background: #eef7f1;
+            padding: 7px 11px;
+            color: #28664d;
+            font-size: 11px;
+            font-weight: 650;
+        }
+
+        .target-badge span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(330px, .92fr);
+            align-items: start;
+            gap: 17px;
+        }
+
+        .panels.grpc-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .panel {
+            min-width: 0;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: 0 4px 16px rgba(29, 59, 45, .035);
+        }
+
+        .panel-heading {
+            min-height: 54px;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--line);
+            padding: 0 17px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            font-weight: 750;
+        }
+
+        .panel-caption {
+            margin-left: 8px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .panel-body {
+            padding: 17px;
+        }
+
+        .protocol-view[hidden],
+        .editor-section[hidden],
+        [hidden] {
+            display: none !important;
+        }
+
+        .request-line {
+            gap: 8px;
+        }
+
+        .request-line select,
+        .request-line input,
+        .ws-url {
+            height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #fff;
+            color: var(--ink);
+        }
+
+        .request-line select {
+            width: 96px;
+            padding: 0 10px;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .request-line input {
+            min-width: 0;
+            flex: 1;
+            padding: 0 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+        }
+
+        .primary-button,
+        .secondary-button,
+        .icon-button,
+        .tab-button {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: white;
+            color: var(--ink);
+            font-size: 11px;
+            font-weight: 700;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+
+        .primary-button {
+            min-height: 38px;
+            border-color: var(--accent);
+            background: var(--accent);
+            padding: 0 15px;
+            color: white;
+        }
+
+        .primary-button:hover:not(:disabled) {
+            border-color: var(--accent-hover);
+            background: var(--accent-hover);
+        }
+
+        .secondary-button {
+            min-height: 34px;
+            padding: 0 10px;
+        }
+
+        .secondary-button:hover:not(:disabled),
+        .icon-button:hover:not(:disabled) {
+            border-color: #b9d8c6;
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .icon-button {
+            min-height: 30px;
+            padding: 0 9px;
+            color: var(--muted);
+        }
+
+        .request-toolbar {
+            justify-content: space-between;
+            gap: 10px;
+            margin: 15px 0 0;
+        }
+
+        .url-preview {
+            overflow: hidden;
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tool-tabs {
+            display: flex;
+            gap: 18px;
+            margin: 18px -17px 0;
+            border-bottom: 1px solid var(--line);
+            padding: 0 17px;
+        }
+
+        .tab-button {
+            min-height: 36px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            padding: 0 2px;
+            color: var(--muted);
+        }
+
+        .tab-button[aria-selected="true"] {
+            border-bottom-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .editor-section {
+            padding-top: 15px;
+        }
+
+        .field-heading {
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 7px;
+        }
+
+        .field-note {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .editor {
+            display: block;
+            width: 100%;
+            min-height: 210px;
+            resize: vertical;
+            border: 1px solid #26362f;
+            border-radius: 9px;
+            background: var(--code);
+            padding: 13px;
+            color: var(--code-ink);
+            font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            tab-size: 2;
+        }
+
+        .editor.compact {
+            min-height: 110px;
+        }
+
+        .request-hint {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .graphql-toolbar,
+        .ws-toolbar {
+            justify-content: space-between;
+            gap: 9px;
+            margin-bottom: 14px;
+        }
+
+        .graphql-toolbar select,
+        .ws-toolbar select {
+            min-height: 34px;
+            max-width: 65%;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fff;
+            padding: 0 9px;
+            color: var(--ink);
+            font-size: 11px;
+        }
+
+        .graphql-columns {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 13px;
+        }
+
+        .grpc-description {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 14px;
+        }
+
+        .grpc-description p {
+            max-width: 760px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.55;
+        }
+
+        .grpc-links {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 7px;
+        }
+
+        .grpc-frame-wrap {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .grpc-frame {
+            display: block;
+            width: 100%;
+            height: min(72vh, 760px);
+            min-height: 560px;
+            border: 0;
+            background: #fff;
+        }
+
+        .ws-url-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            gap: 7px;
+        }
+
+        .ws-url {
+            min-width: 0;
+            padding: 0 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+        }
+
+        .ws-status {
+            gap: 7px;
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #a1ada6;
+        }
+
+        .ws-status[data-state="connected"] .status-dot {
+            background: #20a46c;
+            box-shadow: 0 0 0 3px #e3f5eb;
+        }
+
+        .ws-status[data-state="connecting"] .status-dot {
+            background: #d39129;
+        }
+
+        .ws-status[data-state="error"] .status-dot {
+            background: var(--danger);
+        }
+
+        .ws-console {
+            display: flex;
+            max-height: 255px;
+            min-height: 120px;
+            flex-direction: column;
+            gap: 8px;
+            overflow: auto;
+            margin-top: 13px;
+            border: 1px solid #26362f;
+            border-radius: 9px;
+            background: var(--code);
+            padding: 10px;
+        }
+
+        .ws-console-empty {
+            margin: auto;
+            color: #82948a;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .ws-log-entry {
+            border-bottom: 1px solid #28372f;
+            padding-bottom: 7px;
+        }
+
+        .ws-log-heading {
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            color: #8ca297;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 9px;
+        }
+
+        .ws-log-entry[data-kind="SEND"] .ws-log-kind {
+            color: #79d4a2;
+        }
+
+        .ws-log-entry[data-kind="ERROR"] .ws-log-kind {
+            color: #ff9399;
+        }
+
+        .ws-log-entry pre {
+            margin: 0;
+            overflow-wrap: anywhere;
+            color: var(--code-ink);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .response-panel {
+            position: sticky;
+            top: 86px;
+        }
+
+        .response-heading {
+            flex-wrap: wrap;
+            padding: 11px 15px;
+        }
+
+        .response-actions {
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .response-meta {
+            min-height: 48px;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid var(--line);
+            padding: 8px 15px;
+        }
+
+        .response-status {
+            border-radius: 999px;
+            background: #eef2ef;
+            padding: 5px 9px;
+            color: #66746b;
+            font-size: 10px;
+            font-weight: 750;
+        }
+
+        .response-status[data-state="success"] {
+            background: #e6f5eb;
+            color: #18764b;
+        }
+
+        .response-status[data-state="error"] {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .response-stat {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .response-body {
+            min-height: 420px;
+            max-height: min(68vh, 760px);
+            overflow: auto;
+            margin: 0;
+            background: #fbfcfb;
+            padding: 16px;
+            color: #25352d;
+            font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .response-body.is-empty {
+            display: grid;
+            min-height: 420px;
+            place-items: center;
+            color: #98a69e;
+            font-family: inherit;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .response-details {
+            border-top: 1px solid var(--line);
+            padding: 0 15px;
+        }
+
+        .response-details summary {
+            padding: 12px 0;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .response-headers {
+            max-height: 180px;
+            overflow: auto;
+            margin: 0 0 12px;
+            color: #53645b;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .keyboard-hint {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 10px;
+            text-align: right;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 20;
+            max-width: min(420px, calc(100vw - 40px));
+            border: 1px solid #28483a;
+            border-radius: 10px;
+            background: #183729;
+            box-shadow: var(--shadow);
+            padding: 12px 15px;
+            color: white;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        :focus-visible {
+            outline: 3px solid rgba(8, 124, 90, .28);
             outline-offset: 2px;
         }
 
-        @media (max-width: 560px) {
-            body {
-                padding: 0;
+        @media (max-width: 1100px) {
+            .app-layout {
+                grid-template-columns: 210px minmax(0, 1fr);
             }
 
-            .shell {
-                border-radius: 0;
-                min-height: 100vh;
+            .panels {
+                grid-template-columns: minmax(0, 1fr);
             }
 
-            .brand {
-                align-items: flex-start;
+            .response-panel {
+                position: static;
             }
 
-            .logo {
-                width: 98px;
+            .grpc-frame {
+                height: 72vh;
+                min-height: 520px;
+            }
+
+            .response-body,
+            .response-body.is-empty {
+                min-height: 250px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .topbar {
+                min-height: 60px;
+                padding: 0 14px;
+            }
+
+            .brand-subtitle,
+            .top-link {
+                display: none;
+            }
+
+            .app-layout {
+                display: block;
+            }
+
+            .sidebar {
+                gap: 0;
+                border-right: 0;
+                border-bottom: 1px solid #263b32;
+                padding: 9px 12px;
+            }
+
+            .sidebar > #history-section,
+            .sidebar > .sidebar-foot,
+            .sidebar > section > .side-label {
+                display: none;
+            }
+
+            .protocol-nav {
+                display: flex;
+                gap: 6px;
+            }
+
+            .nav-button {
+                min-height: 36px;
+                justify-content: center;
+                padding: 0 11px;
                 font-size: 11px;
             }
 
-            .card {
-                padding: 14px;
+            .nav-icon {
+                display: none;
             }
 
-            .card-header {
+            #collection-section .collection-list {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                overflow: visible;
+            }
+
+            #collection-section .collection-item {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .grpc-description {
                 align-items: flex-start;
                 flex-direction: column;
             }
 
-            .chip {
-                max-width: 100%;
-                overflow-wrap: anywhere;
+            .content {
+                padding: 22px 13px 30px;
             }
 
-            footer {
-                flex-direction: column;
+            .heading-row {
+                align-items: flex-start;
+            }
+
+            .target-badge {
+                max-width: 140px;
+                padding: 6px 8px;
+                font-size: 9px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .topbar {
+                gap: 8px;
+            }
+
+            .brand-mark {
+                width: 30px;
+                height: 30px;
+            }
+
+            .brand-name {
+                font-size: 13px;
+            }
+
+            .target-settings summary {
+                width: 36px;
+                justify-content: center;
+                overflow: hidden;
+                padding: 0;
+                font-size: 0;
+            }
+
+            .target-settings summary::before {
+                flex: 0 0 7px;
+            }
+
+            .request-line {
+                flex-wrap: wrap;
+            }
+
+            .request-line select {
+                width: 88px;
+            }
+
+            .request-line input {
+                flex-basis: calc(100% - 102px);
+            }
+
+            .request-line .primary-button {
+                width: 100%;
+            }
+
+            .panel-body {
+                padding: 13px;
+            }
+
+            .panel-heading {
+                padding: 0 13px;
+            }
+
+            .tool-tabs {
+                margin-right: -13px;
+                margin-left: -13px;
+                padding: 0 13px;
+            }
+
+            .ws-url-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            .ws-url {
+                grid-column: 1 / -1;
+            }
+
+            .response-actions .icon-button {
+                padding: 0 7px;
+                font-size: 9px;
             }
         }
 
@@ -383,451 +1129,1151 @@
             *::before,
             *::after {
                 scroll-behavior: auto !important;
-                transition-duration: 0.01ms !important;
+                transition-duration: .01ms !important;
             }
         }
     </style>
 </head>
 
 <body>
-    <div class="shell">
-        <header>
-            <div class="brand">
-                <div class="logo">QA&nbsp;HACKING</div>
-                <div class="brand-text">
-                    <div class="brand-title">QA Kit</div>
-                    <div class="brand-subtitle">Рабочая площадка для тестирования API</div>
-                </div>
-            </div>
-            <div class="hint">
-                Открой DevTools → Network и наблюдай запросы. Этот экран создан для практики перехвата трафика, анализа
-                payload’ов и статусов.
-            </div>
-        </header>
-
-        <main>
-            <section class="card" id="rest-card">
-                <div class="card-header">
-                    <div class="card-title">REST API</div>
-                    <div class="chip">http://localhost:8000</div>
-                </div>
-                <div class="card-text">
-                    Базовые операции с заказами через HTTP. Запросы идут к FastAPI-сервису.
-                </div>
-
-                <div class="field">
-                    <label for="rest-customer">Клиент</label>
-                    <input id="rest-customer" type="text" placeholder="Имя клиента">
-                </div>
-
-                <div class="row">
-                    <button class="primary" id="rest-create">POST /orders</button>
-                    <button id="rest-list">GET /orders</button>
-                    <button id="rest-customers">GET /customers</button>
-                    <button id="rest-products">GET /products</button>
-                </div>
-
-                <div class="pager">
-                    <button id="rest-prev">&lsaquo; Назад</button>
-                    <span class="pager-label" id="rest-page-label">Страница 1 из 1</span>
-                    <button id="rest-next">Вперёд &rsaquo;</button>
-                </div>
-
-                <div class="field">
-                    <label for="rest-order-id">Order ID для изменения статуса</label>
-                    <input id="rest-order-id" type="number" min="1" placeholder="ID">
-                </div>
-
-                <div class="row">
-                    <select id="rest-status">
-                        <option value="paid">paid</option>
-                        <option value="shipped">shipped</option>
-                        <option value="delivered">delivered</option>
-                        <option value="cancelled">cancelled</option>
-                    </select>
-                    <button id="rest-change-status">Изменить статус</button>
-                </div>
-
-                <div class="status">
-                    <span id="rest-status-text">Готово</span>
-                    <span id="rest-status-code" class="status-indicator"></span>
-                </div>
-
-                <div class="output" id="rest-output"></div>
-            </section>
-
-            <section class="card" id="ws-card">
-                <div class="card-header">
-                    <div class="card-title">WebSocket</div>
-                    <div class="chip">ws://localhost:8002/ws?channel=general</div>
-                </div>
-                <div class="card-text">
-                    Двусторонний канал: команды и события. Можно отправлять JSON и смотреть ответы и broadcast.
-                </div>
-
-                <div class="row">
-                    <button class="primary" id="ws-connect">Подключить</button>
-                    <button id="ws-disconnect">Отключить</button>
-                    <button id="ws-ping">Проверить связь</button>
-                </div>
-
-                <div class="field">
-                    <label for="ws-payload">Payload (JSON)</label>
-                    <textarea id="ws-payload">{ "action": "echo", "payload": {"text": "hello"}, "request_id": "r-playground-1" }</textarea>
-                </div>
-
-                <div class="row">
-                    <button id="ws-send">Отправить JSON</button>
-                    <button class="danger" id="ws-clear-log">Очистить журнал</button>
-                </div>
-
-                <div class="status">
-                    <span id="ws-status-text">Не подключено</span>
-                    <span id="ws-status-state" class="status-indicator err">●</span>
-                </div>
-
-                <div class="output" id="ws-output"></div>
-            </section>
-
-            <section class="card" id="graphql-card">
-                <div class="card-header">
-                    <div class="card-title">GraphQL</div>
-                    <div class="chip">http://localhost:8001/graphql</div>
-                </div>
-                <div class="card-text">
-                    Запросы и мутации к тому же домену заказов. Удобно сравнивать с REST.
-                </div>
-
-                <div class="field">
-                    <label for="gql-query">GraphQL-запрос</label>
-                    <textarea id="gql-query">query {
-  orders {
-    id
-    customer
-    status
-  }
-}</textarea>
-                </div>
-
-                <div class="field">
-                    <label for="gql-variables">Переменные (JSON, необязательно)</label>
-                    <textarea id="gql-variables">{}</textarea>
-                </div>
-
-                <div class="row">
-                    <button class="primary" id="gql-run">Выполнить</button>
-                    <button id="gql-fill-create">Шаблон: createOrder</button>
-                </div>
-
-                <div class="status">
-                    <span id="gql-status-text">Готово</span>
-                    <span id="gql-status-code" class="status-indicator"></span>
-                </div>
-
-                <div class="output" id="gql-output"></div>
-            </section>
-        </main>
-
-        <footer>
-            <div>QA Kit • Playground для экспериментов с трафиком</div>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">Q</div>
             <div>
-                <a href="http://localhost:8090" target="_blank" rel="noopener noreferrer">Портал</a>
-                &nbsp;·&nbsp;
-                <a href="http://localhost:8090/frontends/README.md" target="_blank"
-                    rel="noopener noreferrer">README фронтенда</a>
+                <div class="brand-name">QA Kit <span class="brand-subtitle">/ API Playground</span></div>
+                <div class="brand-subtitle">Интерактивная лаборатория запросов</div>
             </div>
-        </footer>
+        </div>
+        <div class="top-actions">
+            <details class="target-settings" id="target-settings">
+                <summary>Среда запросов</summary>
+                <div class="target-panel">
+                    <h2>Адреса сервисов</h2>
+                    <p>Укажите адреса API. Значения сохраняются в этом браузере.</p>
+                    <div class="target-row">
+                        <label for="rest-base">REST API</label>
+                        <input id="rest-base" type="url" spellcheck="false">
+                    </div>
+                    <div class="target-row">
+                        <label for="gql-url">GraphQL endpoint</label>
+                        <input id="gql-url" type="url" spellcheck="false">
+                    </div>
+                    <div class="target-row">
+                        <label for="ws-url-setting">WebSocket URL</label>
+                        <input id="ws-url-setting" type="url" spellcheck="false">
+                    </div>
+                    <div class="target-row">
+                        <label for="grpcui-url">gRPC UI (grpcui)</label>
+                        <input id="grpcui-url" type="url" spellcheck="false">
+                    </div>
+                    <div class="target-actions">
+                        <button class="secondary-button" id="target-reset" type="button">По умолчанию</button>
+                        <button class="primary-button" id="target-save" type="button">Сохранить</button>
+                    </div>
+                </div>
+            </details>
+            <a class="top-link" href="http://localhost:8090/docs/guides/playground.html" target="_blank" rel="noopener noreferrer">Инструкция ↗</a>
+            <a class="top-link" href="http://localhost:8090/frontends/README.html" target="_blank" rel="noopener noreferrer">README ↗</a>
+            <a class="top-link" href="http://localhost:8090" target="_blank" rel="noopener noreferrer">Портал ↗</a>
+        </div>
+    </header>
+
+    <div class="app-layout">
+        <aside class="sidebar" aria-label="Навигация Playground">
+            <section>
+                <p class="side-label">Рабочее место</p>
+                <nav class="protocol-nav" aria-label="Выбор протокола">
+                    <button class="nav-button" type="button" data-protocol="rest" aria-current="page">
+                        <span class="nav-icon">R</span> REST
+                    </button>
+                    <button class="nav-button" type="button" data-protocol="graphql">
+                        <span class="nav-icon">G</span> GraphQL
+                    </button>
+                    <button class="nav-button" type="button" data-protocol="grpc">
+                        <span class="nav-icon">g</span> gRPC
+                    </button>
+                    <button class="nav-button" type="button" data-protocol="websocket">
+                        <span class="nav-icon">W</span> WebSocket
+                    </button>
+                </nav>
+            </section>
+
+            <section class="sidebar-section" id="collection-section">
+                <div class="collection-heading">
+                    <p class="side-label" id="collection-title">Примеры REST</p>
+                </div>
+                <div class="collection-list" id="collection-list"></div>
+            </section>
+
+            <section class="sidebar-section" id="history-section">
+                <div class="history-heading">
+                    <p class="side-label">Недавние запросы</p>
+                    <button class="quiet-button" id="history-clear" type="button" title="Очистить историю">Очистить</button>
+                </div>
+                <div class="history-list" id="history-list"></div>
+                <p class="sidebar-empty" id="history-empty">Отправленные запросы появятся здесь.</p>
+            </section>
+
+            <div class="sidebar-foot">
+                История хранится локально в браузере.<br>
+                Не добавляйте сюда реальные секреты и токены.
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="heading-row">
+                <div>
+                    <p class="eyebrow" id="page-eyebrow">REQUEST WORKSPACE</p>
+                    <h1 id="page-title">REST API</h1>
+                    <p class="page-description" id="page-description">Собирайте HTTP-запросы, анализируйте ответы и повторяйте недавние сценарии.</p>
+                </div>
+                <div class="target-badge" title="Текущая цель">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="target-label">localhost:8000</span>
+                </div>
+            </div>
+
+            <div class="panels" id="panels">
+                <section class="panel editor-panel" aria-label="Конструктор запроса">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="panel-title">Конструктор</span>
+                            <span class="panel-caption" id="editor-caption">HTTP request</span>
+                        </div>
+                        <div class="panel-actions">
+                            <button class="icon-button" id="copy-curl" type="button" title="Скопировать команду cURL">cURL</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <section class="protocol-view" id="rest-view">
+                            <div class="request-line">
+                                <label class="sr-only" for="rest-method">HTTP метод</label>
+                                <select id="rest-method" aria-label="HTTP метод">
+                                    <option>GET</option>
+                                    <option>POST</option>
+                                    <option>PUT</option>
+                                    <option>PATCH</option>
+                                    <option>DELETE</option>
+                                </select>
+                                <label class="sr-only" for="rest-path">Путь запроса</label>
+                                <input id="rest-path" type="text" spellcheck="false" value="/orders" aria-label="Путь запроса">
+                                <button class="primary-button" id="rest-send" type="button">Отправить</button>
+                            </div>
+                            <div class="request-toolbar">
+                                <span class="url-preview" id="rest-url-preview"></span>
+                                <span class="field-note">Ctrl + Enter</span>
+                            </div>
+
+                            <div class="tool-tabs" role="tablist" aria-label="Параметры запроса">
+                                <button class="tab-button" type="button" role="tab" data-rest-tab="params" aria-selected="true">Параметры</button>
+                                <button class="tab-button" type="button" role="tab" data-rest-tab="headers" aria-selected="false">Headers</button>
+                                <button class="tab-button" type="button" role="tab" data-rest-tab="body" aria-selected="false">Body</button>
+                            </div>
+
+                            <div class="editor-section" data-rest-section="params">
+                                <div class="field-heading">
+                                    <label class="field-label" for="rest-params">Query parameters</label>
+                                    <span class="field-note">по одному key=value на строку</span>
+                                </div>
+                                <textarea class="editor compact" id="rest-params" spellcheck="false" aria-label="Query parameters">page=1
+per_page=20</textarea>
+                                <p class="request-hint">Укажите фильтры, например <code>status=created</code>. Параметры добавятся к URL при отправке.</p>
+                            </div>
+
+                            <div class="editor-section" data-rest-section="headers" hidden>
+                                <div class="field-heading">
+                                    <label class="field-label" for="rest-headers">Request headers (JSON object)</label>
+                                    <span class="field-note">например Content-Type</span>
+                                </div>
+                                <textarea class="editor compact" id="rest-headers" spellcheck="false" aria-label="Request headers">{}</textarea>
+                            </div>
+
+                            <div class="editor-section" data-rest-section="body" hidden>
+                                <div class="field-heading">
+                                    <label class="field-label" for="rest-body">Request body</label>
+                                    <span class="field-note">JSON или пустое тело</span>
+                                </div>
+                                <textarea class="editor" id="rest-body" spellcheck="false" aria-label="Request body">{
+  "customer": "QA learner",
+  "comment": "Created from Playground"
+}</textarea>
+                            </div>
+                        </section>
+
+                        <section class="protocol-view" id="graphql-view" hidden>
+                            <div class="graphql-toolbar">
+                                <label class="field-label" for="gql-template">Шаблон запроса</label>
+                                <select id="gql-template">
+                                    <option value="orders">Список заказов</option>
+                                    <option value="order">Заказ по ID</option>
+                                    <option value="create">Создать заказ</option>
+                                    <option value="change">Изменить статус</option>
+                                </select>
+                            </div>
+                            <div class="graphql-columns">
+                                <div>
+                                    <div class="field-heading">
+                                        <label class="field-label" for="gql-query">GraphQL query</label>
+                                        <span class="field-note">Ctrl + Enter для выполнения</span>
+                                    </div>
+                                    <textarea class="editor" id="gql-query" spellcheck="false" aria-label="GraphQL query"></textarea>
+                                </div>
+                                <div>
+                                    <div class="field-heading">
+                                        <label class="field-label" for="gql-variables">Variables (JSON)</label>
+                                        <span class="field-note">необязательно</span>
+                                    </div>
+                                    <textarea class="editor compact" id="gql-variables" spellcheck="false" aria-label="GraphQL variables">{}</textarea>
+                                </div>
+                            </div>
+                            <div class="request-toolbar">
+                                <span class="url-preview" id="gql-url-preview"></span>
+                                <button class="primary-button" id="gql-send" type="button">Выполнить query</button>
+                            </div>
+                        </section>
+
+                        <section class="protocol-view" id="grpc-view" hidden>
+                            <div class="grpc-description">
+                                <p>
+                                    Интерактивный gRPC-клиент обнаруживает <code>qa.OrderService</code> через server reflection.
+                                    Выберите метод, задайте protobuf-поля и выполните вызов. Браузерный UI работает через
+                                    локальный grpcui-сервис и обращается к gRPC API на порту 50051.
+                                    Запуск: <code>docker compose up -d grpc-service grpcui</code>.
+                                    Если встроенное окно не загрузилось, откройте клиент отдельно.
+                                </p>
+                                <div class="grpc-links">
+                                    <a class="secondary-button" id="grpc-open" href="http://localhost:8084/" target="_blank" rel="noopener noreferrer">Открыть UI ↗</a>
+                                    <a class="secondary-button" id="grpc-proto" href="http://localhost:8090/proto/grpc/order.proto" target="_blank" rel="noopener noreferrer">order.proto ↗</a>
+                                </div>
+                            </div>
+                            <div class="grpc-frame-wrap">
+                                <iframe class="grpc-frame" id="grpc-frame" title="Интерактивный gRPC UI" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                            </div>
+                        </section>
+
+                        <section class="protocol-view" id="websocket-view" hidden>
+                            <div class="field-heading">
+                                <label class="field-label" for="ws-url">WebSocket endpoint</label>
+                                <span class="field-note">поддерживаются ws:// и wss://</span>
+                            </div>
+                            <div class="ws-url-row">
+                                <input class="ws-url" id="ws-url" type="url" spellcheck="false" aria-label="WebSocket endpoint">
+                                <button class="primary-button" id="ws-connect" type="button">Подключить</button>
+                                <button class="secondary-button" id="ws-disconnect" type="button" disabled>Отключить</button>
+                            </div>
+                            <div class="ws-status" id="ws-status" data-state="disconnected" role="status" aria-live="polite">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                <span id="ws-status-text">Нет соединения</span>
+                            </div>
+                            <div class="ws-toolbar" style="margin-top:18px">
+                                <label class="field-label" for="ws-template">Шаблон сообщения</label>
+                                <select id="ws-template">
+                                    <option value="echo">Echo</option>
+                                    <option value="triplet_demo">Несколько ответов</option>
+                                    <option value="broadcast">Broadcast в канал</option>
+                                    <option value="list_orders">Последние заказы</option>
+                                    <option value="get_order">Заказ по ID</option>
+                                </select>
+                            </div>
+                            <div class="field-heading">
+                                <label class="field-label" for="ws-message">JSON message</label>
+                                <span class="field-note">сервер ожидает объект JSON</span>
+                            </div>
+                            <textarea class="editor compact" id="ws-message" spellcheck="false" aria-label="WebSocket JSON message"></textarea>
+                            <div class="request-toolbar">
+                                <label class="field-note"><input id="ws-autoscroll" type="checkbox" checked> Автопрокрутка журнала</label>
+                                <div class="response-actions">
+                                    <button class="secondary-button" id="ws-clear" type="button">Очистить журнал</button>
+                                    <button class="primary-button" id="ws-send" type="button" disabled>Отправить</button>
+                                </div>
+                            </div>
+                            <div class="ws-console" id="ws-console" aria-label="Журнал WebSocket" aria-live="polite">
+                                <p class="ws-console-empty" id="ws-console-empty">Подключитесь, чтобы увидеть сообщения и события.</p>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <section class="panel response-panel" id="response-panel" aria-label="Ответ сервера">
+                    <div class="panel-heading response-heading">
+                        <div>
+                            <span class="panel-title">Ответ</span>
+                            <span class="panel-caption" id="response-caption">Ожидание запроса</span>
+                        </div>
+                        <div class="response-actions">
+                            <button class="icon-button" id="response-copy" type="button" disabled>Копировать</button>
+                            <button class="icon-button" id="response-download" type="button" disabled>Скачать</button>
+                        </div>
+                    </div>
+                    <div class="response-meta">
+                        <span class="response-status" id="response-status" data-state="idle">Нет ответа</span>
+                        <span class="response-stat" id="response-time">— ms</span>
+                        <span class="response-stat" id="response-size">— B</span>
+                        <button class="icon-button" id="request-cancel" type="button" hidden>Отменить запрос</button>
+                    </div>
+                    <pre class="response-body is-empty" id="response-body" aria-live="polite">Здесь появится ответ сервера</pre>
+                    <details class="response-details">
+                        <summary>Заголовки ответа</summary>
+                        <pre class="response-headers" id="response-headers">Заголовки будут показаны после запроса.</pre>
+                    </details>
+                </section>
+            </div>
+            <p class="keyboard-hint">Совет: Ctrl + Enter отправляет активный запрос</p>
+        </main>
     </div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script>
-        const restCustomer = document.getElementById("rest-customer");
-        const restCreate = document.getElementById("rest-create");
-        const restList = document.getElementById("rest-list");
-        const restOrderId = document.getElementById("rest-order-id");
-        const restStatusSelect = document.getElementById("rest-status");
-        const restChangeStatus = document.getElementById("rest-change-status");
-        const restOutput = document.getElementById("rest-output");
-        const restStatusText = document.getElementById("rest-status-text");
-        const restStatusCode = document.getElementById("rest-status-code");
+        "use strict";
 
-        async function restRequest(method, path, body) {
-            restStatusText.textContent = "Выполняется...";
-            restStatusCode.textContent = "";
-            const url = "http://localhost:8000" + path;
-            try {
-                const opts = { method, headers: {} };
-                if (body) {
-                    opts.headers["Content-Type"] = "application/json";
-                    opts.body = JSON.stringify(body);
-                }
-                const res = await fetch(url, opts);
-                restStatusCode.textContent = res.status;
-                restStatusCode.className = "status-indicator " + (res.ok ? "ok" : "err");
-                let data;
-                try {
-                    data = await res.json();
-                } catch (_) {
-                    data = await res.text();
-                }
-                restOutput.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-                restStatusText.textContent = res.ok ? "Успешно" : "Ошибка";
-            } catch (e) {
-                restStatusText.textContent = "Ошибка сети";
-                restStatusCode.textContent = "";
-                restStatusCode.className = "status-indicator err";
-                restOutput.textContent = String(e);
+        const HISTORY_KEY = "qa-playground-history-v1";
+        const CONFIG_KEY = "qa-playground-targets-v1";
+        const MAX_HISTORY = 15;
+        const hostname = window.location.hostname || "localhost";
+        const defaults = {
+            rest: `http://${hostname}:8000`,
+            graphql: `http://${hostname}:8001/graphql`,
+            websocket: `ws://${hostname}:8002/ws?channel=general`,
+            grpcui: `http://${hostname}:8084`
+        };
+        const graphqlTemplates = {
+            orders: {
+                query: "query Orders($page: Int!, $perPage: Int!) {\n  orders(page: $page, perPage: $perPage) {\n    id\n    customer\n    status\n  }\n}",
+                variables: { page: 1, perPage: 20 }
+            },
+            order: {
+                query: "query Order($id: Int!) {\n  order(id: $id) {\n    id\n    customer\n    status\n  }\n}",
+                variables: { id: 1 }
+            },
+            create: {
+                query: "mutation CreateOrder($customer: String!) {\n  createOrder(customer: $customer) {\n    id\n    customer\n    status\n  }\n}",
+                variables: { customer: "QA learner" }
+            },
+            change: {
+                query: "mutation ChangeStatus($id: Int!, $status: String!) {\n  changeStatus(id: $id, status: $status) {\n    id\n    customer\n    status\n  }\n}",
+                variables: { id: 1, status: "paid" }
             }
-        }
-
-        restCreate.addEventListener("click", () => {
-            const customer = restCustomer.value.trim() || "Anonymous";
-            restRequest("POST", "/orders", { customer });
-        });
-
-        const restPrev = document.getElementById("rest-prev");
-        const restNext = document.getElementById("rest-next");
-        const restPageLabel = document.getElementById("rest-page-label");
-
-        const PER_PAGE = 100;
-        const STATUS_ENDPOINTS = {
-            paid: "pay",
-            shipped: "ship",
-            delivered: "deliver",
-            cancelled: "cancel"
+        };
+        const restExamples = [
+            { name: "Список заказов", method: "GET", path: "/orders", params: "page=1\nper_page=20" },
+            { name: "Создать заказ", method: "POST", path: "/orders", body: { customer: "QA learner", comment: "Created from Playground" } },
+            { name: "Заказ по ID", method: "GET", path: "/orders/1", params: "" },
+            { name: "Оплатить заказ", method: "POST", path: "/orders/1/pay", params: "", body: "" },
+            { name: "Клиенты", method: "GET", path: "/customers", params: "page=1\nper_page=20" },
+            { name: "Каталог товаров", method: "GET", path: "/products", params: "page=1\nper_page=20" }
+        ];
+        const wsTemplates = {
+            echo: () => ({ action: "echo", payload: { text: "hello from QA Kit" }, request_id: requestId() }),
+            triplet_demo: () => ({ action: "triplet_demo", payload: {}, request_id: requestId() }),
+            broadcast: () => ({ action: "broadcast", payload: { message: "Hello channel" }, request_id: requestId() }),
+            list_orders: () => ({ action: "list_orders", payload: {}, request_id: requestId() }),
+            get_order: () => ({ action: "get_order", payload: { id: 1 }, request_id: requestId() })
+        };
+        const protocolMeta = {
+            rest: {
+                title: "REST API",
+                description: "Собирайте HTTP-запросы, анализируйте ответы и повторяйте недавние сценарии.",
+                caption: "HTTP request",
+                eyebrow: "REQUEST WORKSPACE"
+            },
+            graphql: {
+                title: "GraphQL",
+                description: "Выполняйте query и mutation, управляйте variables и исследуйте ответы GraphQL.",
+                caption: "GraphQL request",
+                eyebrow: "QUERY WORKSPACE"
+            },
+            grpc: {
+                title: "gRPC",
+                description: "Вызывайте методы OrderService через встроенный grpcui и server reflection.",
+                caption: "gRPC browser client",
+                eyebrow: "RPC WORKSPACE"
+            },
+            websocket: {
+                title: "WebSocket",
+                description: "Открывайте постоянное соединение, отправляйте JSON и наблюдайте поток событий.",
+                caption: "WebSocket session",
+                eyebrow: "LIVE CONNECTION"
+            }
         };
 
-        let restPage = 1;
-        let restPages = 1;
-        let restPath = "/orders";
+        const $ = (id) => document.getElementById(id);
+        const restMethod = $("rest-method");
+        const restPath = $("rest-path");
+        const restParams = $("rest-params");
+        const restHeaders = $("rest-headers");
+        const restBody = $("rest-body");
+        const gqlQuery = $("gql-query");
+        const gqlVariables = $("gql-variables");
+        const wsUrl = $("ws-url");
+        const wsMessage = $("ws-message");
+        const responseBody = $("response-body");
+        const responseStatus = $("response-status");
+        const responseCopy = $("response-copy");
+        const responseDownload = $("response-download");
+        const requestCancel = $("request-cancel");
+        let currentProtocol = "rest";
+        let activeController = null;
+        let cancelRequested = false;
+        let lastResponseText = "";
+        let toastTimer = 0;
+        let websocket = null;
+        let historyItems = loadHistory();
 
-        function renderTable(items) {
-            restOutput.textContent = "";
-            if (!Array.isArray(items) || items.length === 0) {
-                restOutput.textContent = "Список пуст";
-                return;
+        function requestId() {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                return window.crypto.randomUUID();
             }
-            const columns = Object.keys(items[0]);
-            const table = document.createElement("table");
-            table.className = "data-table";
+            return `qa-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+        }
 
-            const thead = document.createElement("thead");
-            const headRow = document.createElement("tr");
-            columns.forEach((name) => {
-                const th = document.createElement("th");
-                th.textContent = name;
-                headRow.appendChild(th);
+        function readConfig() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
+                const config = {
+                    rest: typeof saved.rest === "string" && saved.rest ? saved.rest : defaults.rest,
+                    graphql: typeof saved.graphql === "string" && saved.graphql ? saved.graphql : defaults.graphql,
+                    websocket: typeof saved.websocket === "string" && saved.websocket ? saved.websocket : defaults.websocket,
+                    grpcui: typeof saved.grpcui === "string" && saved.grpcui ? saved.grpcui : defaults.grpcui
+                };
+                config.rest = validateHttpUrl(config.rest, "REST API");
+                config.graphql = validateHttpUrl(config.graphql, "GraphQL API");
+                config.grpcui = validateHttpUrl(config.grpcui, "gRPC UI");
+                const websocketUrl = new URL(config.websocket);
+                if (!["ws:", "wss:"].includes(websocketUrl.protocol)) {
+                    throw new Error("WebSocket URL должен начинаться с ws:// или wss://");
+                }
+                return config;
+            } catch (error) {
+                showToast(`Не удалось прочитать настройки среды: ${error.message}`);
+                return { ...defaults };
+            }
+        }
+
+        function validateHttpUrl(value, label) {
+            const url = new URL(value);
+            if (!["http:", "https:"].includes(url.protocol)) {
+                throw new Error(`${label}: используйте адрес http:// или https://`);
+            }
+            return url.href;
+        }
+
+        function loadHistory() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+                return Array.isArray(saved) ? saved.slice(0, MAX_HISTORY) : [];
+            } catch (error) {
+                showToast(`Не удалось прочитать историю запросов: ${error.message}`);
+                return [];
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+            } catch (error) {
+                showToast(`Не удалось сохранить историю запросов: ${error.message}`);
+            }
+            renderHistory();
+        }
+
+        function showToast(message) {
+            const toast = $("toast");
+            toast.textContent = message;
+            toast.hidden = false;
+            window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => {
+                toast.hidden = true;
+            }, 3800);
+        }
+
+        function activeConfig() {
+            return {
+                rest: $("rest-base").value.trim().replace(/\/+$/, ""),
+                graphql: $("gql-url").value.trim(),
+                websocket: $("ws-url-setting").value.trim(),
+                grpcui: $("grpcui-url").value.trim()
+            };
+        }
+
+        function saveConfig() {
+            const config = activeConfig();
+            try {
+                config.rest = validateHttpUrl(config.rest, "REST API");
+                config.graphql = validateHttpUrl(config.graphql, "GraphQL API");
+                config.grpcui = validateHttpUrl(config.grpcui, "gRPC UI");
+                const ws = new URL(config.websocket);
+                if (ws.protocol !== "ws:" && ws.protocol !== "wss:") {
+                    throw new Error("WebSocket URL должен начинаться с ws:// или wss://");
+                }
+                localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+                $("ws-url").value = config.websocket;
+                updateGrpcTarget(config.grpcui);
+                refreshTargetLabels();
+                showToast("Адреса сервисов сохранены.");
+            } catch (error) {
+                showToast(`Проверьте адреса сервисов: ${error.message}`);
+            }
+        }
+
+        function configureTargets(config) {
+            $("rest-base").value = config.rest;
+            $("gql-url").value = config.graphql;
+            $("ws-url-setting").value = config.websocket;
+            $("ws-url").value = config.websocket;
+            $("grpcui-url").value = config.grpcui;
+            updateGrpcTarget(config.grpcui);
+            refreshTargetLabels();
+        }
+
+        function updateGrpcTarget(url) {
+            $("grpc-frame").src = url;
+            $("grpc-open").href = url;
+            $("grpc-proto").href = `http://${hostname}:8090/proto/grpc/order.proto`;
+        }
+
+        function refreshTargetLabels() {
+            const config = activeConfig();
+            const target = currentProtocol === "graphql"
+                ? config.graphql
+                : currentProtocol === "grpc"
+                    ? config.grpcui
+                : currentProtocol === "websocket"
+                    ? config.websocket
+                    : config.rest;
+            $("target-label").textContent = target || "Адрес не настроен";
+            $("rest-url-preview").textContent = buildRestUrl(false);
+            $("gql-url-preview").textContent = config.graphql || "Укажите адрес GraphQL endpoint";
+        }
+
+        function setProtocol(protocol) {
+            if (!protocolMeta[protocol]) return;
+            currentProtocol = protocol;
+            document.querySelectorAll("[data-protocol]").forEach((button) => {
+                if (button.dataset.protocol === protocol) {
+                    button.setAttribute("aria-current", "page");
+                } else {
+                    button.removeAttribute("aria-current");
+                }
             });
-            thead.appendChild(headRow);
-            table.appendChild(thead);
+            document.querySelectorAll(".protocol-view").forEach((view) => {
+                view.hidden = view.id !== `${protocol}-view`;
+            });
+            $("panels").classList.toggle("grpc-layout", protocol === "grpc");
+            $("response-panel").hidden = protocol === "grpc";
+            $("copy-curl").hidden = protocol !== "rest";
+            const meta = protocolMeta[protocol];
+            $("page-title").textContent = meta.title;
+            $("page-description").textContent = meta.description;
+            $("page-eyebrow").textContent = meta.eyebrow;
+            $("editor-caption").textContent = meta.caption;
+            renderCollection();
+            refreshTargetLabels();
+        }
 
-            const tbody = document.createElement("tbody");
-            items.forEach((item) => {
-                const tr = document.createElement("tr");
-                columns.forEach((name) => {
-                    const td = document.createElement("td");
-                    const value = item[name];
-                    td.textContent = value === null || value === undefined ? "—" : String(value);
-                    if (name === "status") {
-                        td.className = "status-cell";
+        function renderCollection() {
+            const collection = $("collection-list");
+            collection.replaceChildren();
+            const title = $("collection-title");
+            let entries;
+
+            if (currentProtocol === "rest") {
+                title.textContent = "Примеры REST";
+                entries = restExamples.map((example, index) => ({
+                    label: example.name,
+                    method: example.method,
+                    path: example.path,
+                    activate: () => useRestExample(index)
+                }));
+            } else if (currentProtocol === "graphql") {
+                title.textContent = "Примеры GraphQL";
+                entries = [
+                    ["Список заказов", "QUERY", "query orders", "orders"],
+                    ["Заказ по ID", "QUERY", "query order(id)", "order"],
+                    ["Создать заказ", "MUT", "mutation createOrder", "create"],
+                    ["Изменить статус", "MUT", "mutation changeStatus", "change"]
+                ].map(([label, method, path, key]) => ({
+                    label,
+                    method,
+                    path,
+                    activate: () => useGraphqlTemplate(key)
+                }));
+            } else if (currentProtocol === "grpc") {
+                title.textContent = "gRPC client";
+                entries = [{
+                    label: "Открыть grpcui",
+                    method: "UI",
+                    path: "OrderService",
+                    activate: () => {
+                        try {
+                            window.open(
+                                validateHttpUrl(activeConfig().grpcui, "gRPC UI"),
+                                "_blank",
+                                "noopener,noreferrer"
+                            );
+                        } catch (error) {
+                            showToast(error.message);
+                        }
                     }
-                    tr.appendChild(td);
+                }];
+            } else {
+                title.textContent = "Сценарии WebSocket";
+                entries = [
+                    ["Echo", "SEND", "echo"],
+                    ["Несколько ответов", "SEND", "triplet_demo"],
+                    ["Broadcast", "SEND", "broadcast"],
+                    ["Список заказов", "SEND", "list_orders"],
+                    ["Заказ по ID", "SEND", "get_order"]
+                ].map(([label, method, key]) => ({
+                    label,
+                    method,
+                    path: key,
+                    activate: () => useWebsocketTemplate(key)
+                }));
+            }
+
+            entries.forEach((entry) => {
+                const button = document.createElement("button");
+                button.className = "collection-item";
+                button.type = "button";
+                const method = document.createElement("span");
+                method.className = "method-tag";
+                method.textContent = entry.method;
+                const name = document.createElement("span");
+                name.className = "collection-name";
+                name.textContent = entry.label;
+                const path = document.createElement("span");
+                path.className = "collection-path";
+                path.textContent = entry.path;
+                const details = document.createElement("span");
+                details.className = "collection-details";
+                details.append(name, path);
+                button.append(method, details);
+                button.addEventListener("click", entry.activate);
+                collection.appendChild(button);
+            });
+        }
+
+        function renderHistory() {
+            const list = $("history-list");
+            const empty = $("history-empty");
+            list.replaceChildren();
+            empty.hidden = historyItems.length > 0;
+            historyItems.forEach((item, index) => {
+                const button = document.createElement("button");
+                button.className = "history-item";
+                button.type = "button";
+                const title = document.createElement("span");
+                title.className = "history-title";
+                title.textContent = historyTitle(item);
+                const subtitle = document.createElement("span");
+                subtitle.className = "history-subtitle";
+                subtitle.textContent = `${item.protocol.toUpperCase()} · ${item.status || "запрос"}`;
+                button.append(title, subtitle);
+                button.addEventListener("click", () => restoreHistory(index));
+                list.appendChild(button);
+            });
+        }
+
+        function historyTitle(item) {
+            if (item.protocol === "rest") return `${item.method} ${item.path}`;
+            if (item.protocol === "graphql") {
+                const firstLine = (item.query || "GraphQL query").split("\n").find((line) => line.trim());
+                return firstLine.trim().slice(0, 56);
+            }
+            return "WebSocket message";
+        }
+
+        function rememberRequest(request, status) {
+            historyItems.unshift({ ...request, status, savedAt: new Date().toISOString() });
+            historyItems = historyItems.slice(0, MAX_HISTORY);
+            saveHistory();
+        }
+
+        function restoreHistory(index) {
+            const item = historyItems[index];
+            if (!item) return;
+            setProtocol(item.protocol);
+            if (item.protocol === "rest") {
+                restMethod.value = item.method || "GET";
+                restPath.value = item.path || "/orders";
+                restParams.value = item.params || "";
+                restHeaders.value = JSON.stringify(item.headers || {}, null, 2);
+                restBody.value = typeof item.body === "string" ? item.body : JSON.stringify(item.body || {}, null, 2);
+                refreshTargetLabels();
+            } else if (item.protocol === "graphql") {
+                gqlQuery.value = item.query || "";
+                gqlVariables.value = JSON.stringify(item.variables || {}, null, 2);
+            }
+            showToast("Запрос восстановлен из истории.");
+        }
+
+        function useRestExample(index) {
+            const example = restExamples[index];
+            if (!example) return;
+            restMethod.value = example.method;
+            restPath.value = example.path;
+            restParams.value = example.params || "";
+            restBody.value = typeof example.body === "string"
+                ? example.body
+                : JSON.stringify(example.body || {}, null, 2);
+            restHeaders.value = "{}";
+            refreshTargetLabels();
+        }
+
+        function useGraphqlTemplate(key) {
+            const example = graphqlTemplates[key];
+            if (!example) return;
+            $("gql-template").value = key;
+            gqlQuery.value = example.query;
+            gqlVariables.value = JSON.stringify(example.variables, null, 2);
+        }
+
+        function useWebsocketTemplate(key) {
+            const makeMessage = wsTemplates[key];
+            if (!makeMessage) return;
+            $("ws-template").value = key;
+            wsMessage.value = JSON.stringify(makeMessage(), null, 2);
+        }
+
+        function buildRestUrl(includeParams = true) {
+            const base = $("rest-base").value.trim().replace(/\/+$/, "");
+            const path = restPath.value.trim() || "/";
+            try {
+                const url = new URL(path, `${base}/`);
+                if (includeParams) {
+                    const lines = restParams.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+                    for (const line of lines) {
+                        const separator = line.indexOf("=");
+                        if (separator < 0) {
+                            throw new Error(`Параметр "${line}" должен иметь формат key=value`);
+                        }
+                        url.searchParams.append(line.slice(0, separator).trim(), line.slice(separator + 1).trim());
+                    }
+                }
+                return url.toString();
+            } catch (error) {
+                if (includeParams) throw error;
+                return "Проверьте REST URL";
+            }
+        }
+
+        function parseJsonObject(text, label) {
+            let value;
+            try {
+                value = JSON.parse(text || "{}");
+            } catch (error) {
+                throw new Error(`${label}: ${error.message}`);
+            }
+            if (!value || Array.isArray(value) || typeof value !== "object") {
+                throw new Error(`${label} должен быть JSON-объектом`);
+            }
+            return value;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return `${bytes} B`;
+            return `${(bytes / 1024).toFixed(1)} KB`;
+        }
+
+        function setResponse({ status, duration, body, headers = {}, state = "success", caption = "" }) {
+            lastResponseText = body;
+            responseStatus.textContent = status;
+            responseStatus.dataset.state = state;
+            $("response-time").textContent = `${duration} ms`;
+            $("response-size").textContent = formatBytes(new TextEncoder().encode(body).length);
+            $("response-caption").textContent = caption;
+            responseBody.classList.remove("is-empty");
+            responseBody.textContent = body || "(пустой ответ)";
+            $("response-headers").textContent = Object.entries(headers)
+                .map(([name, value]) => `${name}: ${value}`)
+                .join("\n") || "Нет заголовков ответа.";
+            responseCopy.disabled = false;
+            responseDownload.disabled = false;
+        }
+
+        function setResponseError(message, caption = "Ошибка запроса") {
+            setResponse({
+                status: "Ошибка",
+                duration: "—",
+                body: message,
+                headers: {},
+                state: "error",
+                caption
+            });
+        }
+
+        async function readResponse(response) {
+            const text = await response.text();
+            if (!text) return "";
+            try {
+                return JSON.stringify(JSON.parse(text), null, 2);
+            } catch {
+                return text;
+            }
+        }
+
+        async function sendHttp({ url, method, headers, body, history }) {
+            if (activeController) return;
+            activeController = new AbortController();
+            cancelRequested = false;
+            requestCancel.hidden = false;
+            $("response-caption").textContent = "Запрос выполняется…";
+            responseStatus.textContent = "Выполняется";
+            responseStatus.dataset.state = "idle";
+            const startedAt = performance.now();
+            const timeout = window.setTimeout(() => activeController?.abort(), 30000);
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers,
+                    body: body === undefined ? undefined : body,
+                    signal: activeController.signal
                 });
-                tbody.appendChild(tr);
-            });
-            table.appendChild(tbody);
-            restOutput.appendChild(table);
-        }
-
-        async function loadPage(path, page) {
-            restPath = path;
-            restStatusText.textContent = "Выполняется...";
-            restStatusCode.textContent = "";
-            const url = "http://localhost:8000" + path + "?page=" + page + "&per_page=" + PER_PAGE;
-            try {
-                const res = await fetch(url, { method: "GET" });
-                restStatusCode.textContent = res.status;
-                restStatusCode.className = "status-indicator " + (res.ok ? "ok" : "err");
-                const items = await res.json();
-                if (!res.ok) {
-                    restStatusText.textContent = "Ошибка";
-                    restOutput.textContent = JSON.stringify(items, null, 2);
-                    return;
+                const responseText = await readResponse(response);
+                const duration = Math.round(performance.now() - startedAt);
+                const responseHeaders = Object.fromEntries(response.headers.entries());
+                let graphqlHasErrors = false;
+                if (history.protocol === "graphql") {
+                    try {
+                        graphqlHasErrors = (JSON.parse(responseText).errors || []).length > 0;
+                    } catch {
+                        graphqlHasErrors = false;
+                    }
                 }
-
-                const total = Number(res.headers.get("X-Total-Count") || items.length);
-                const pages = Number(res.headers.get("X-Total-Pages") || 1);
-                restPage = Number(res.headers.get("X-Page") || page);
-                restPages = pages;
-
-                renderTable(items);
-                restPageLabel.textContent =
-                    "Страница " + restPage + " из " + restPages +
-                    " · на странице: " + items.length +
-                    " · всего: " + total;
-                restPrev.disabled = restPage <= 1;
-                restNext.disabled = restPage >= restPages;
-                restStatusText.textContent = "Успешно";
-            } catch (e) {
-                restStatusText.textContent = "Ошибка сети";
-                restStatusCode.textContent = "";
-                restStatusCode.className = "status-indicator err";
-                restOutput.textContent = String(e);
+                setResponse({
+                    status: `${response.status} ${response.statusText}${graphqlHasErrors ? " · GraphQL errors" : ""}`.trim(),
+                    duration,
+                    body: responseText,
+                    headers: responseHeaders,
+                    state: response.ok && !graphqlHasErrors ? "success" : "error",
+                    caption: "Получен HTTP-ответ"
+                });
+                rememberRequest(history, response.status);
+            } catch (error) {
+                const duration = Math.round(performance.now() - startedAt);
+                const message = error.name === "AbortError"
+                    ? (cancelRequested ? "Запрос отменён." : "Истекло время ожидания (30 секунд).")
+                    : `Не удалось выполнить запрос: ${error.message}`;
+                setResponse({
+                    status: error.name === "AbortError" ? "Отменён / timeout" : "Сетевая ошибка",
+                    duration,
+                    body: message,
+                    headers: {},
+                    state: "error",
+                    caption: "Проверьте адрес, CORS и доступность API"
+                });
+                rememberRequest(history, "ошибка");
+            } finally {
+                window.clearTimeout(timeout);
+                activeController = null;
+                requestCancel.hidden = true;
             }
         }
 
-        restList.addEventListener("click", () => loadPage("/orders", 1));
-        document
-            .getElementById("rest-customers")
-            .addEventListener("click", () => loadPage("/customers", 1));
-        document
-            .getElementById("rest-products")
-            .addEventListener("click", () => loadPage("/products", 1));
-        restPrev.addEventListener("click", () => loadPage(restPath, Math.max(1, restPage - 1)));
-        restNext.addEventListener("click", () => loadPage(restPath, Math.min(restPages, restPage + 1)));
-
-        restChangeStatus.addEventListener("click", () => {
-            const id = restOrderId.value;
-            const status = restStatusSelect.value;
-            if (!id) {
-                restStatusText.textContent = "Укажите order id";
-                return;
-            }
-            const endpoint = STATUS_ENDPOINTS[status];
-            if (!endpoint) {
-                restStatusText.textContent = "Неизвестный статус";
-                return;
-            }
-            restRequest("POST", "/orders/" + encodeURIComponent(id) + "/" + endpoint);
-        });
-
-        let ws;
-        const wsConnectBtn = document.getElementById("ws-connect");
-        const wsDisconnectBtn = document.getElementById("ws-disconnect");
-        const wsPingBtn = document.getElementById("ws-ping");
-        const wsSendBtn = document.getElementById("ws-send");
-        const wsClearBtn = document.getElementById("ws-clear-log");
-        const wsPayload = document.getElementById("ws-payload");
-        const wsOutput = document.getElementById("ws-output");
-        const wsStatusText = document.getElementById("ws-status-text");
-        const wsStatusState = document.getElementById("ws-status-state");
-
-        function wsSetState(connected) {
-            wsStatusText.textContent = connected ? "Подключено" : "Не подключено";
-            wsStatusState.textContent = "●";
-            wsStatusState.className = "status-indicator " + (connected ? "ok" : "err");
-            wsConnectBtn.disabled = connected;
-            wsDisconnectBtn.disabled = !connected;
-            wsSendBtn.disabled = !connected;
-            wsPingBtn.disabled = !connected;
-        }
-
-        function wsLog(line) {
-            const now = new Date().toISOString();
-            wsOutput.textContent += "[" + now + "] " + line + "\n";
-            wsOutput.scrollTop = wsOutput.scrollHeight;
-        }
-
-        wsConnectBtn.addEventListener("click", () => {
-            if (ws && ws.readyState === WebSocket.OPEN) return;
-            ws = new WebSocket("ws://localhost:8002/ws?channel=general");
-            wsSetState(false);
-            ws.addEventListener("open", () => {
-                wsSetState(true);
-                wsLog("CONNECTED");
-            });
-            ws.addEventListener("close", () => {
-                wsSetState(false);
-                wsLog("CLOSED");
-            });
-            ws.addEventListener("error", () => {
-                wsSetState(false);
-                wsLog("ERROR");
-            });
-            ws.addEventListener("message", (event) => {
-                wsLog("RECV: " + event.data);
-            });
-        });
-
-        wsDisconnectBtn.addEventListener("click", () => {
-            if (ws) {
-                ws.close();
-            }
-        });
-
-        wsPingBtn.addEventListener("click", () => {
-            if (!ws || ws.readyState !== WebSocket.OPEN) return;
-            const payload = JSON.stringify({ action: "ping" });
-            ws.send(payload);
-            wsLog("SEND: " + payload);
-        });
-
-        wsSendBtn.addEventListener("click", () => {
-            if (!ws || ws.readyState !== WebSocket.OPEN) return;
-            const text = wsPayload.value;
-            ws.send(text);
-            wsLog("SEND: " + text);
-        });
-
-        wsClearBtn.addEventListener("click", () => {
-            wsOutput.textContent = "";
-        });
-
-        const gqlQuery = document.getElementById("gql-query");
-        const gqlVars = document.getElementById("gql-variables");
-        const gqlRun = document.getElementById("gql-run");
-        const gqlFillCreate = document.getElementById("gql-fill-create");
-        const gqlOutput = document.getElementById("gql-output");
-        const gqlStatusText = document.getElementById("gql-status-text");
-        const gqlStatusCode = document.getElementById("gql-status-code");
-
-        gqlRun.addEventListener("click", async () => {
-            gqlStatusText.textContent = "Выполняется...";
-            gqlStatusCode.textContent = "";
-            const url = "http://localhost:8001/graphql";
-            let variables = {};
-            const varsText = gqlVars.value.trim();
-            if (varsText) {
-                try {
-                    variables = JSON.parse(varsText);
-                } catch (e) {
-                    gqlStatusText.textContent = "Ошибка парсинга variables";
-                    gqlOutput.textContent = String(e);
-                    gqlStatusCode.textContent = "";
-                    gqlStatusCode.className = "status-indicator err";
-                    return;
-                }
-            }
+        async function sendRest() {
             try {
-                const res = await fetch(url, {
+                const method = restMethod.value;
+                const url = buildRestUrl();
+                const headersObject = parseJsonObject(restHeaders.value, "Headers");
+                const headers = {};
+                Object.entries(headersObject).forEach(([name, value]) => {
+                    headers[name] = String(value);
+                });
+                let body;
+                if (!["GET", "HEAD"].includes(method) && restBody.value.trim()) {
+                    body = restBody.value;
+                    if (!Object.keys(headers).some((name) => name.toLowerCase() === "content-type")) {
+                        headers["Content-Type"] = "application/json";
+                    }
+                    try {
+                        JSON.parse(body);
+                    } catch (error) {
+                        throw new Error(`Body должен быть корректным JSON: ${error.message}`);
+                    }
+                }
+                await sendHttp({
+                    url,
+                    method,
+                    headers,
+                    body,
+                    history: {
+                        protocol: "rest",
+                        method,
+                        path: restPath.value.trim(),
+                        params: restParams.value,
+                        headers: headersObject,
+                        body: body || ""
+                    }
+                });
+            } catch (error) {
+                setResponseError(error.message, "Проверьте параметры запроса");
+                showToast(error.message);
+            }
+        }
+
+        async function sendGraphql() {
+            try {
+                const variables = parseJsonObject(gqlVariables.value, "Variables");
+                const url = $("gql-url").value.trim();
+                new URL(url);
+                const query = gqlQuery.value.trim();
+                if (!query) throw new Error("GraphQL query не может быть пустым");
+                const body = JSON.stringify({ query, variables });
+                await sendHttp({
+                    url,
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        query: gqlQuery.value,
-                        variables
-                    })
+                    body,
+                    history: { protocol: "graphql", query, variables }
                 });
-                gqlStatusCode.textContent = res.status;
-                gqlStatusCode.className = "status-indicator " + (res.ok ? "ok" : "err");
-                let data;
-                try {
-                    data = await res.json();
-                } catch (_) {
-                    data = await res.text();
+            } catch (error) {
+                setResponseError(error.message, "Проверьте GraphQL query и variables");
+                showToast(error.message);
+            }
+        }
+
+        function curlQuote(value) {
+            return `'${String(value).replace(/'/g, "'\\''")}'`;
+        }
+
+        async function copyCurl() {
+            try {
+                const method = restMethod.value;
+                const url = buildRestUrl();
+                const headers = parseJsonObject(restHeaders.value, "Headers");
+                const parts = [`curl -X ${curlQuote(method)} ${curlQuote(url)}`];
+                Object.entries(headers).forEach(([name, value]) => {
+                    parts.push(`-H ${curlQuote(`${name}: ${value}`)}`);
+                });
+                if (restBody.value.trim() && !["GET", "HEAD"].includes(method)) {
+                    parts.push(`--data-raw ${curlQuote(restBody.value)}`);
                 }
-                gqlOutput.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-                gqlStatusText.textContent = res.ok ? "Успешно" : "Ошибка";
-            } catch (e) {
-                gqlStatusText.textContent = "Ошибка сети";
-                gqlStatusCode.textContent = "";
-                gqlStatusCode.className = "status-indicator err";
-                gqlOutput.textContent = String(e);
+                await navigator.clipboard.writeText(parts.join(" "));
+                showToast("Команда cURL скопирована.");
+            } catch (error) {
+                showToast(`Не удалось скопировать cURL: ${error.message}`);
+            }
+        }
+
+        async function copyResponse() {
+            try {
+                await navigator.clipboard.writeText(lastResponseText);
+                showToast("Ответ скопирован.");
+            } catch (error) {
+                showToast(`Не удалось скопировать ответ: ${error.message}`);
+            }
+        }
+
+        function downloadResponse() {
+            const blob = new Blob([lastResponseText], { type: "application/json;charset=utf-8" });
+            const downloadUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = `qa-playground-response-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(downloadUrl);
+        }
+
+        function useRestTab(tab) {
+            document.querySelectorAll("[data-rest-tab]").forEach((button) => {
+                button.setAttribute("aria-selected", String(button.dataset.restTab === tab));
+            });
+            document.querySelectorAll("[data-rest-section]").forEach((section) => {
+                section.hidden = section.dataset.restSection !== tab;
+            });
+        }
+
+        function setWebsocketState(state, message) {
+            const status = $("ws-status");
+            status.dataset.state = state;
+            $("ws-status-text").textContent = message;
+            const connected = state === "connected";
+            $("ws-connect").disabled = connected || state === "connecting";
+            $("ws-disconnect").disabled = !connected && state !== "connecting";
+            $("ws-send").disabled = !connected;
+        }
+
+        function logWebsocket(kind, value) {
+            const consoleElement = $("ws-console");
+            $("ws-console-empty").hidden = true;
+            const entry = document.createElement("div");
+            entry.className = "ws-log-entry";
+            entry.dataset.kind = kind;
+            const heading = document.createElement("div");
+            heading.className = "ws-log-heading";
+            const label = document.createElement("span");
+            label.className = "ws-log-kind";
+            label.textContent = kind;
+            const time = document.createElement("time");
+            time.dateTime = new Date().toISOString();
+            time.textContent = new Date().toLocaleTimeString();
+            const pre = document.createElement("pre");
+            pre.textContent = value;
+            heading.append(label, time);
+            entry.append(heading, pre);
+            consoleElement.appendChild(entry);
+            if ($("ws-autoscroll").checked) {
+                consoleElement.scrollTop = consoleElement.scrollHeight;
+            }
+        }
+
+        function connectWebsocket() {
+            if (websocket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(websocket.readyState)) return;
+            const endpoint = wsUrl.value.trim();
+            try {
+                const parsed = new URL(endpoint);
+                if (parsed.protocol !== "ws:" && parsed.protocol !== "wss:") {
+                    throw new Error("URL должен начинаться с ws:// или wss://");
+                }
+            } catch (error) {
+                setWebsocketState("error", `Некорректный адрес: ${error.message}`);
+                showToast(`Проверьте WebSocket URL: ${error.message}`);
+                return;
+            }
+
+            setWebsocketState("connecting", "Подключение…");
+            try {
+                const socket = new WebSocket(endpoint);
+                websocket = socket;
+                socket.addEventListener("open", () => {
+                    if (websocket !== socket) return;
+                    setWebsocketState("connected", "Соединение установлено");
+                    logWebsocket("SYSTEM", `CONNECTED ${endpoint}`);
+                });
+                socket.addEventListener("message", (event) => {
+                    if (websocket !== socket) return;
+                    let message = event.data;
+                    try {
+                        message = JSON.stringify(JSON.parse(event.data), null, 2);
+                    } catch {
+                        message = String(event.data);
+                    }
+                    logWebsocket("RECV", message);
+                });
+                socket.addEventListener("error", () => {
+                    if (websocket !== socket) return;
+                    setWebsocketState("error", "Ошибка WebSocket соединения");
+                    logWebsocket("ERROR", "Не удалось установить или поддерживать соединение.");
+                });
+                socket.addEventListener("close", (event) => {
+                    if (websocket !== socket) return;
+                    websocket = null;
+                    setWebsocketState("disconnected", `Соединение закрыто (${event.code})`);
+                    logWebsocket("SYSTEM", `CLOSED code=${event.code}${event.reason ? ` reason=${event.reason}` : ""}`);
+                });
+            } catch (error) {
+                setWebsocketState("error", `Ошибка подключения: ${error.message}`);
+                logWebsocket("ERROR", error.message);
+            }
+        }
+
+        function disconnectWebsocket() {
+            if (websocket && websocket.readyState < WebSocket.CLOSING) {
+                websocket.close(1000, "Closed from QA Kit Playground");
+            }
+        }
+
+        function sendWebsocketMessage() {
+            if (!websocket || websocket.readyState !== WebSocket.OPEN) {
+                showToast("Сначала подключитесь к WebSocket.");
+                return;
+            }
+            let parsed;
+            try {
+                parsed = JSON.parse(wsMessage.value);
+                if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
+                    throw new Error("Сообщение должно быть JSON-объектом");
+                }
+            } catch (error) {
+                showToast(`Некорректное JSON-сообщение: ${error.message}`);
+                return;
+            }
+            const message = JSON.stringify(parsed);
+            websocket.send(message);
+            logWebsocket("SEND", JSON.stringify(parsed, null, 2));
+        }
+
+        function updateRestPreview() {
+            $("rest-url-preview").textContent = buildRestUrl(false);
+        }
+
+        document.querySelectorAll("[data-protocol]").forEach((button) => {
+            button.addEventListener("click", () => setProtocol(button.dataset.protocol));
+        });
+        document.querySelectorAll("[data-rest-tab]").forEach((button) => {
+            button.addEventListener("click", () => useRestTab(button.dataset.restTab));
+        });
+        $("rest-method").addEventListener("change", () => {
+            $("copy-curl").disabled = false;
+        });
+        [restPath, restParams, $("rest-base")].forEach((input) => {
+            input.addEventListener("input", updateRestPreview);
+        });
+        $("rest-send").addEventListener("click", sendRest);
+        $("gql-send").addEventListener("click", sendGraphql);
+        $("copy-curl").addEventListener("click", copyCurl);
+        responseCopy.addEventListener("click", copyResponse);
+        responseDownload.addEventListener("click", downloadResponse);
+        requestCancel.addEventListener("click", () => {
+            if (!activeController) return;
+            cancelRequested = true;
+            activeController.abort();
+        });
+        $("target-save").addEventListener("click", saveConfig);
+        $("target-reset").addEventListener("click", () => {
+            configureTargets({ ...defaults });
+            saveConfig();
+        });
+        $("history-clear").addEventListener("click", () => {
+            historyItems = [];
+            saveHistory();
+            showToast("История запросов очищена.");
+        });
+        $("gql-template").addEventListener("change", (event) => useGraphqlTemplate(event.target.value));
+        $("ws-template").addEventListener("change", (event) => useWebsocketTemplate(event.target.value));
+        $("ws-connect").addEventListener("click", connectWebsocket);
+        $("ws-disconnect").addEventListener("click", disconnectWebsocket);
+        $("ws-send").addEventListener("click", sendWebsocketMessage);
+        $("ws-clear").addEventListener("click", () => {
+            $("ws-console").querySelectorAll(".ws-log-entry").forEach((entry) => entry.remove());
+            $("ws-console-empty").hidden = false;
+        });
+        $("ws-url").addEventListener("change", () => {
+            $("ws-url-setting").value = wsUrl.value.trim();
+            refreshTargetLabels();
+        });
+        $("ws-url-setting").addEventListener("input", () => {
+            wsUrl.value = $("ws-url-setting").value;
+            refreshTargetLabels();
+        });
+        $("gql-url").addEventListener("input", refreshTargetLabels);
+        $("rest-base").addEventListener("input", refreshTargetLabels);
+        $("grpcui-url").addEventListener("input", () => {
+            try {
+                $("grpc-open").href = validateHttpUrl($("grpcui-url").value.trim(), "gRPC UI");
+            } catch {
+                $("grpc-open").removeAttribute("href");
+            }
+            refreshTargetLabels();
+        });
+        document.addEventListener("keydown", (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                event.preventDefault();
+                if (currentProtocol === "rest") sendRest();
+                else if (currentProtocol === "graphql") sendGraphql();
+                else if (currentProtocol === "websocket") sendWebsocketMessage();
             }
         });
 
-        gqlFillCreate.addEventListener("click", () => {
-            gqlQuery.value = "mutation CreateOrder($customer: String!) {\n  createOrder(customer: $customer) {\n    id\n    customer\n    status\n  }\n}";
-            gqlVars.value = JSON.stringify({ customer: "Yulia" }, null, 2);
-        });
+        configureTargets(readConfig());
+        useGraphqlTemplate("orders");
+        useWebsocketTemplate("echo");
+        renderCollection();
+        renderHistory();
+        refreshTargetLabels();
     </script>
 </body>
 

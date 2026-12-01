@@ -5,7 +5,7 @@ import json
 import logging
 import sentry_sdk
 from datetime import datetime, timezone
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Query
 from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -97,11 +97,10 @@ def health():
                 db.execute(text("SELECT 1"))
         except Exception as exc:
             logger.exception("Database health check failed")
-            return {
-                "status": "degraded",
-                "service": APP_NAME,
-                "database": "down",
-            }
+            raise HTTPException(
+                status_code=503,
+                detail="PostgreSQL is unavailable",
+            ) from exc
     return {"status": "ok", "service": APP_NAME}
 
 
