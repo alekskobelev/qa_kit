@@ -3,6 +3,7 @@ import subprocess
 import unittest
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 
 
 REST = "http://localhost:8000"
@@ -88,8 +89,13 @@ class ProjectSmokeTests(unittest.TestCase):
         self.assertEqual(body["status"], "ok")
 
     def test_soap_wsdl(self):
-        status, _, _ = request_json("GET", "http://localhost:8082/?wsdl")
-        self.assertEqual(status, 200)
+        with urllib.request.urlopen("http://localhost:8082/?wsdl", timeout=10) as response:
+            self.assertEqual(response.status, 200)
+            wsdl = ET.fromstring(response.read())
+        self.assertEqual(
+            wsdl.tag,
+            "{http://schemas.xmlsoap.org/wsdl/}definitions",
+        )
 
 
 if __name__ == "__main__":

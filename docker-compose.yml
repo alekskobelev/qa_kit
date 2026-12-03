@@ -18,6 +18,65 @@ services:
       timeout: 5s
       retries: 20
 
+  sentry:
+    image: getsentry/sentry:23.12.0
+    container_name: qa_sentry
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-your-secret-key-change-me-in-production}
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_POSTGRES_PORT: 5432
+      SENTRY_POSTGRES_USER: qa
+      SENTRY_POSTGRES_PASSWORD: qa
+      SENTRY_POSTGRES_DB: qa_kit
+      SENTRY_REDIS_HOST: redis
+      SENTRY_REDIS_PORT: 6379
+      SENTRY_ENVIRONMENT: local
+    ports:
+      - "127.0.0.1:9999:9000"
+    volumes:
+      - sentry_data:/var/lib/sentry/files
+    command: sentry run web
+    restart: unless-stopped
+
+  sentry-worker:
+    image: getsentry/sentry:23.12.0
+    container_name: qa_sentry_worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-your-secret-key-change-me-in-production}
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_POSTGRES_PORT: 5432
+      SENTRY_POSTGRES_USER: qa
+      SENTRY_POSTGRES_PASSWORD: qa
+      SENTRY_POSTGRES_DB: qa_kit
+      SENTRY_REDIS_HOST: redis
+      SENTRY_REDIS_PORT: 6379
+      SENTRY_ENVIRONMENT: local
+    volumes:
+      - sentry_data:/var/lib/sentry/files
+    command: sentry run worker -c 1
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: qa_redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   metabase-db-setup:
     image: postgres:18
     container_name: qa_metabase_db_setup
@@ -106,7 +165,6 @@ services:
       KAFKA_ORDER_TOPIC: order_events
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
-      # false: не удаляем заказы при рестарте, иначе пропадут демо-данные
       RESET_ORDERS_ON_START: "false"
     depends_on:
       postgres:
@@ -120,7 +178,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
-
 
   worker-kafka:
     build: ./services/worker-kafka
@@ -159,7 +216,6 @@ services:
       - KAFKA_CLUSTERS_0_NAME=qa-cluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
 
-  # ---------- gRPC  ----------
   grpc-service:
     build: ./services/grpc-service
     container_name: qa_grpc
@@ -190,7 +246,6 @@ services:
     ports:
       - "8084:8080"
 
-  # ---------- SOAP ----------
   soap-service:
     build: ./services/soap-service
     container_name: qa_soap
@@ -209,7 +264,6 @@ services:
       timeout: 5s
       retries: 20
 
-  # ---------- Elasticsearch + Kibana ----------
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.22
     container_name: qa_elasticsearch
@@ -232,7 +286,6 @@ services:
     ports:
       - "5601:5601"
 
-  # ---------- Prometheus + Grafana ----------
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: qa_prometheus
@@ -264,7 +317,7 @@ services:
     image: prom/node-exporter:v1.13.1
     container_name: qa_node_exporter
     ports:
-      - "9100:9100"
+      - "127.0.0.1:9101:9100"
 
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.61.1
@@ -345,3 +398,4 @@ volumes:
   es_data:
   grafana_data:
   metabase_data:
+  sentry_data:

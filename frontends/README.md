@@ -32,18 +32,18 @@
 | Kibana | http://localhost:5601 | Поиск логов в Discover |
 | Prometheus | http://localhost:9090 | Запросы метрик; цели сбора: `/targets` |
 | Grafana | http://localhost:3000 | Дашборды; демо-учётные данные `admin` / `admin` |
-| Node Exporter | http://localhost:9100/metrics | Текстовый endpoint метрик хоста |
+| Node Exporter | http://localhost:9101/metrics | Текстовый endpoint метрик хоста |
 | cAdvisor | http://localhost:8083 | Метрики Docker-контейнеров |
 
 PostgreSQL 16 (`127.0.0.1:15433`) и профиль `pg16-migration` предназначены только для переноса старых данных и по умолчанию не запускаются.
 
-Портал показывает отдельные инструкции для REST, GraphQL, WebSocket, gRPC, SOAP, API Playground и наблюдаемости. Страницы доступны под `/docs/guides/*.html`, исходники остаются в `docs/guides/*.md`. Схема gRPC доступна локально в `/proto/grpc/`. После изменения документации или схемы пересоберите портал: `docker compose up -d --build portal`.
+Портал показывает отдельные HTML-инструкции для REST, GraphQL, WebSocket, gRPC, SOAP, API Playground и наблюдаемости. Для чтения открывайте HTML-страницы; Markdown остаётся источником текста для редактирования. Общий каталог HTML-инструкций и правила обновления находятся в [каталоге документации](../docs/README.md). Страницы доступны под `/docs/guides/*.html`, исходники — в `docs/guides/*.md`. Схема gRPC доступна локально в `/proto/grpc/`. После изменения документации или схемы пересоберите портал: `docker compose up -d --build portal`.
 
 ### Настройка подключения Metabase
 
 Чтобы запустить Metabase вместе с зависимостями и обновлённым порталом, выполните из корня проекта `docker compose --profile analytics up -d --build portal metabase`.
 
-Metabase работает на `http://localhost:3001` (порт 3000 занят Grafana). При первом открытии создайте локального администратора, выберите добавление базы PostgreSQL и введите:
+Metabase работает на `http://localhost:3001` (порт 3000 занят Grafana). Для текущего локального экземпляра создан администратор `QA Admin` (`qa-admin@qa-kit.local`, команда `QA Kit`). При настройке нового экземпляра создайте локального администратора. Пароль администратора задаётся при первичной настройке: сохраните его в локальном менеджере паролей, но не добавляйте в README или репозиторий. Затем выберите добавление базы PostgreSQL и введите:
 
 | Поле | Значение |
 |---|---|
@@ -59,7 +59,15 @@ Metabase работает на `http://localhost:3001` (порт 3000 занят
 
 ## Sentry
 
-Python-сервисы отправляют ошибки в Sentry, если в корневом `.env` задан `SENTRY_DSN`. Начните с `.env.example`; оставьте DSN пустым, чтобы отключить отправку. SDK подключён, но Sentry UI/сервер в Compose не запускается: DSN должен указывать на уже созданный облачный или self-hosted проект. Не коммитьте личный DSN.
+Python-сервисы отправляют исключения и логи уровня `ERROR` в Sentry, если в корневом `.env` задан `SENTRY_DSN`. Логи `WARNING` и выше добавляются к событиям как breadcrumbs; обычные `INFO`-логи не отправляются. Если DSN пуст, отправка выключена, а при старте сервиса появляется предупреждение.
+
+Чтобы включить отправку, скопируйте `.env.example` в `.env`, задайте `SENTRY_DSN` проекта и пересоздайте Python-сервисы:
+
+```powershell
+docker compose up -d --build api-rest graphql-api grpc-service soap-service websocket-service worker-kafka
+```
+
+Sentry UI/сервер в Compose не запускается: DSN должен указывать на уже настроенный облачный или self-hosted проект. Не коммитьте DSN и не записывайте в логи пароли, токены или персональные данные.
 
 ## Разработка интерфейсов
 

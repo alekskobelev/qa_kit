@@ -3,6 +3,7 @@ import time
 import json
 import logging
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 from kafka import KafkaConsumer
 from kafka.errors import KafkaTimeoutError
@@ -11,9 +12,18 @@ from sqlalchemy import create_engine, Column, Integer, String, DateTime, func, t
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import declarative_base, sessionmaker
 
+sentry_dsn = os.getenv("SENTRY_DSN")
+if not sentry_dsn:
+    logging.getLogger(__name__).warning(
+        "Sentry is disabled because SENTRY_DSN is not configured."
+    )
+
 sentry_sdk.init(
-    dsn=os.getenv("SENTRY_DSN") or None,
+    dsn=sentry_dsn or None,
     environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+    integrations=[
+        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
+    ],
 )
 
 database_url = os.getenv("DATABASE_URL")
@@ -106,7 +116,6 @@ def main():
                 raise
         except Exception:
             session.rollback()
-            sentry_sdk.capture_exception()
             logger.exception("Failed to persist Kafka order event")
             raise
         finally:

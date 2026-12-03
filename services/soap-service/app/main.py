@@ -1,5 +1,6 @@
 import collections.abc
 import http.cookies
+import logging
 import os
 import sys
 import time
@@ -27,6 +28,7 @@ for _module_name, _module in (
     sys.modules.setdefault(f"spyne.util.six.moves.{_module_name}", _module)
 
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.wsgi import SentryWsgiMiddleware
 
 from wsgiref.simple_server import make_server
@@ -40,9 +42,18 @@ from sqlalchemy import create_engine, Column, Integer as SAInteger, String
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.exc import OperationalError
 
+sentry_dsn = os.getenv("SENTRY_DSN")
+if not sentry_dsn:
+    logging.getLogger(__name__).warning(
+        "Sentry is disabled because SENTRY_DSN is not configured."
+    )
+
 sentry_sdk.init(
-    dsn=os.getenv("SENTRY_DSN") or None,
+    dsn=sentry_dsn or None,
     environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+    integrations=[
+        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
+    ],
 )
 
 

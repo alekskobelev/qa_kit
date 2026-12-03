@@ -1,9 +1,11 @@
 import os
+import logging
 import time
 from concurrent import futures
 
 import grpc
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 from grpc_reflection.v1alpha import reflection
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError
@@ -13,9 +15,18 @@ from .models import Order
 from . import order_pb2
 from . import order_pb2_grpc
 
+sentry_dsn = os.getenv("SENTRY_DSN")
+if not sentry_dsn:
+    logging.getLogger(__name__).warning(
+        "Sentry is disabled because SENTRY_DSN is not configured."
+    )
+
 sentry_sdk.init(
-    dsn=os.getenv("SENTRY_DSN") or None,
+    dsn=sentry_dsn or None,
     environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+    integrations=[
+        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
+    ],
 )
 
 

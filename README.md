@@ -11,7 +11,7 @@ QA Kit — локальный Docker Compose стенд для практики 
 
 # Быстрый старт
 
-[Руководство по запуску](docs/guides/start.md) · [REST](docs/guides/restapi.md) · [GraphQL](docs/guides/graphql.md) · [Kafka](docs/guides/kafka.md) · [WebSocket](docs/guides/websocket.md) · [OpenAPI](services/api-rest/openapi.json)
+[HTML-каталог инструкций](http://localhost:8090/docs/README.html) · [Запуск стенда](http://localhost:8090/docs/guides/start.html) · [REST](http://localhost:8090/docs/guides/restapi.html) · [GraphQL](http://localhost:8090/docs/guides/graphql.html) · [Kafka](http://localhost:8090/docs/guides/kafka.html) · [WebSocket](http://localhost:8090/docs/guides/websocket.html) · [Markdown-исходники](docs/README.md)
 
 Клонируйте репозиторий и запустите стенд из его корня:
 
@@ -41,7 +41,7 @@ docker compose ps
 | Kibana | http://localhost:5601 |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
-| Node Exporter | http://localhost:9100/metrics |
+| Node Exporter | http://localhost:9101/metrics |
 | cAdvisor | http://localhost:8083 |
 | PostgreSQL 18 | `127.0.0.1:15432` |
 | Metabase | http://localhost:3001 |
@@ -80,14 +80,14 @@ qa_kit/
 
 | Категория | Технологии |
 |---|---|
-| Backend | Python 3.15, FastAPI, SQLAlchemy |
+| Backend | Python 3.12, FastAPI, SQLAlchemy |
 | Messaging | Redpanda 24.1.9 (Kafka API), Kafka UI 0.7.2 |
 | Database | PostgreSQL 18, Metabase 0.65.7 |
 | API | REST, GraphQL, gRPC, SOAP, WebSocket |
 | Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 (опционально) |
 | Frontend | Статические HTML/CSS/JavaScript, Nginx 1.29 |
 
-Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.15 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0; приложение регистрирует совместимые импорты `six.moves` из стандартной библиотеки до загрузки Spyne. gRPC UI доступен локально на http://localhost:8084 и получает схему через server reflection. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
+Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.12 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0; приложение регистрирует совместимые импорты `six.moves` из стандартной библиотеки до загрузки Spyne. gRPC UI доступен локально на http://localhost:8084 и получает схему через server reflection. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
 
 ---
 

@@ -1,5 +1,7 @@
 import os
+import logging
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,9 +12,18 @@ from .schema import schema
 from .db import SessionLocal
 from sqlalchemy import text
 
+sentry_dsn = os.getenv("SENTRY_DSN")
+if not sentry_dsn:
+    logging.getLogger(__name__).warning(
+        "Sentry is disabled because SENTRY_DSN is not configured."
+    )
+
 sentry_sdk.init(
-    dsn=os.getenv("SENTRY_DSN") or None,
+    dsn=sentry_dsn or None,
     environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
+    integrations=[
+        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
+    ],
 )
 
 app = FastAPI(
