@@ -1321,7 +1321,7 @@
                 <div>
                     <p class="section-kicker">Шаг 1 · Магазин и корзина</p>
                     <h2 class="section-title" id="shop-title">Витрина товаров (интерактивный магазин)</h2>
-                    <p style="margin:4px 0 0; font-size:11.5px; color:var(--muted);">Витринные названия — дружелюбные UI-алиасы; в базе PostgreSQL хранятся реальные <code class="mono">Product N · SKU-XXXXX</code>.</p>
+                    <p style="margin:4px 0 0; font-size:11.5px; color:var(--muted);">Названия товаров совпадают с таблицей PostgreSQL <code class="mono">products</code> (<code class="mono">SKU-XXXXX</code>).</p>
                 </div>
                 <span class="tag-mini" id="catalog-count-pill">Загрузка каталога…</span>
             </div>
@@ -1767,11 +1767,12 @@
                     : p.id % 5 === 0
                         ? { text: "Квест-выбор", cls: "quest" }
                         : null;
+                const legacyTitle = !p.title || /^Product\s+\d+$/i.test(p.title);
                 return {
                     ...p,
                     displayCategory: meta.label,
                     displayImg: meta.img,
-                    displayTitle: `${meta.titles[idx]} #${p.id}`,
+                    displayTitle: legacyTitle ? `${meta.titles[idx]} #${p.id}` : p.title,
                     displayDesc: meta.desc,
                     sticker,
                 };
@@ -2130,7 +2131,7 @@
                                 <span class="sku-tag">${esc(p.sku)}</span>
                             </div>
                             <div class="product-title">${esc(p.displayTitle)}</div>
-                            <div class="product-alias">БД: ${esc(p.title)} · ${esc(p.sku)}</div>
+                            <div class="product-alias">${p.title === p.displayTitle ? `БД: products #${p.id}` : `БД: ${esc(p.title)}`}</div>
                             <div class="product-desc">${esc(p.displayDesc)}</div>
                             <div class="product-foot" style="margin-top:auto; padding-top:4px;">
                                 <span class="product-price">${Number(p.price).toFixed(2)} RUB</span>

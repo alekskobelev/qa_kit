@@ -53,15 +53,40 @@ CROSS JOIN LATERAL (
 ) AS idx
 WHERE NOT EXISTS (SELECT 1 FROM customers);
 
--- 200 товаров
+-- 200 товаров с тематическими русскими названиями (по 40 уникальных в каждой категории)
 INSERT INTO products (sku, title, category, price, created_at)
 SELECT
-    'SKU-' || lpad(g::text, 5, '0'),
-    'Product ' || g,
-    (ARRAY['electronics', 'books', 'clothes', 'sport', 'home'])[1 + (g % 5)],
-    round((((g * 137) % 900) + 100)::numeric / 10, 2),
-    now() - (g || ' days')::interval
+    'SKU-' || lpad(g::text, 5, '0') AS sku,
+    CASE cat_key
+        WHEN 'electronics' THEN elec_titles[1 + base_idx] || ' (' || elec_vars[1 + var_idx] || ')'
+        WHEN 'books'       THEN book_titles[1 + base_idx] || ' (' || book_vars[1 + var_idx] || ')'
+        WHEN 'clothes'     THEN cloth_titles[1 + base_idx] || ' (' || cloth_vars[1 + var_idx] || ')'
+        WHEN 'sport'       THEN sport_titles[1 + base_idx] || ' (' || sport_vars[1 + var_idx] || ')'
+        ELSE                    home_titles[1 + base_idx] || ' (' || home_vars[1 + var_idx] || ')'
+    END AS title,
+    cat_key AS category,
+    round((((g * 137) % 900) + 100)::numeric / 10, 2) AS price,
+    now() - (g || ' days')::interval AS created_at
 FROM generate_series(1, 200) AS g
+CROSS JOIN (
+    SELECT
+        ARRAY['Смарт-часы «Пульс QA»','Наушники «Чистый звук»','Смартфон «Нео Тест»','Планшет «СпекПад»','Клавиатура «Механика Кей»','Мышь «Точный клик»','Монитор «Пиксель 4K»','Веб-камера «Фокус Стрим»','Повербанк «Аптайм 20000»','Док-станция «Хаб-Коннект»'] AS elec_titles,
+        ARRAY['Стандарт','Плюс','Графит','Изумруд'] AS elec_vars,
+        ARRAY['Справочник по тестированию API','Искусство поиска багов','Автотесты без боли','Микросервисы и Kafka','Тайна кода 402','Чек-лист идеального релиза','Нагрузочное тестирование на практике','SQL для тестировщика','Логи, метрики, трейсы','Безопасность веб-приложений'] AS book_titles,
+        ARRAY['1-е издание','2-е издание','Практикум','Карманный справочник'] AS book_vars,
+        ARRAY['Худи «Охотник за багами»','Свитшот «Зелёный билд»','Кепка «Мастер спринта»','Футболка «200 OK»','Бомбер «Продакшен-страж»','Шопер «Вся логика в сумке»','Поло «QA-Детектив»','Жилет «Ночной деплой»','Носки «Ноль багов»','Шапка «Хотфикс»'] AS cloth_titles,
+        ARRAY['размер S','размер M','размер L','размер XL'] AS cloth_vars,
+        ARRAY['Кроссовки «Гибкий старт»','Бутылка «SLA 750 мл»','Гиря «Нагрузочный тест»','Фитнес-трекер «Аптайм»','Коврик «Баланс релиза»','Скакалка «Быстрый цикл»','Рюкзак «Спринт 25 л»','Эспандер «Стресс-тест»','Термос «Дежурный»','Сумка «Выездной аудит»'] AS sport_titles,
+        ARRAY['классик','графит','изумруд','ультра'] AS sport_vars,
+        ARRAY['Лампа «Ночной деплой»','Кружка «Горячий фикс»','Суккулент «Дзен QA»','Плед «Без простоя»','Органайзер «Триаж»','Постер «Карта стенда»','Свеча «Тихий релиз»','Подставка «Кофе и логи»','Блокнот «Улики №402»','Коврик для стола «Схема API»'] AS home_titles,
+        ARRAY['классик','мята','графит','подарочный'] AS home_vars
+) AS dict
+CROSS JOIN LATERAL (
+    SELECT
+        (ARRAY['electronics', 'books', 'clothes', 'sport', 'home'])[1 + (g % 5)] AS cat_key,
+        ((g - 1) / 5) % 10 AS base_idx,
+        ((g - 1) / 5) / 10 AS var_idx
+) AS idx
 WHERE NOT EXISTS (SELECT 1 FROM products);
 
 -- 500 заказов (5 страниц по 100 строк)
@@ -72,7 +97,7 @@ SELECT
     c.id,
     0,
     'RUB',
-    CASE WHEN g % 7 = 0 THEN 'generated order #' || g ELSE NULL END,
+    CASE WHEN g % 7 = 0 THEN 'Тестовый заказ №' || g ELSE NULL END,
     now() - ((g * 3) || ' hours')::interval,
     now() - ((g * 3) || ' hours')::interval
 FROM generate_series(1, 500) AS g
