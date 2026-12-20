@@ -1348,11 +1348,45 @@
 
                     <div class="t-field">
                         <label for="shop-city">Город доставки (расчёт через WireMock <code>/shipping/quote</code>)</label>
-                        <input id="shop-city" value="Moscow" placeholder="Moscow">
+                        <input id="shop-city" value="Москва" placeholder="Москва" list="ru-cities-list">
+                        <datalist id="ru-cities-list">
+                            <option value="Москва"></option>
+                            <option value="Санкт-Петербург"></option>
+                            <option value="Новосибирск"></option>
+                            <option value="Екатеринбург"></option>
+                            <option value="Казань"></option>
+                            <option value="Нижний Новгород"></option>
+                            <option value="Челябинск"></option>
+                            <option value="Красноярск"></option>
+                            <option value="Самара"></option>
+                            <option value="Уфа"></option>
+                            <option value="Ростов-на-Дону"></option>
+                            <option value="Омск"></option>
+                            <option value="Краснодар"></option>
+                            <option value="Воронеж"></option>
+                            <option value="Пермь"></option>
+                            <option value="Волгоград"></option>
+                            <option value="Саратов"></option>
+                            <option value="Тюмень"></option>
+                            <option value="Тольятти"></option>
+                            <option value="Барнаул"></option>
+                            <option value="Ижевск"></option>
+                            <option value="Махачкала"></option>
+                            <option value="Хабаровск"></option>
+                            <option value="Ульяновск"></option>
+                            <option value="Иркутск"></option>
+                            <option value="Владивосток"></option>
+                            <option value="Ярославль"></option>
+                            <option value="Севастополь"></option>
+                            <option value="Томск"></option>
+                            <option value="Калининград"></option>
+                        </datalist>
                         <div class="quick-chips">
-                            <button type="button" class="chip-btn" data-city="Moscow">Moscow</button>
-                            <button type="button" class="chip-btn" data-city="Saint Petersburg">Saint Petersburg</button>
-                            <button type="button" class="chip-btn" data-city="Kazan">Kazan</button>
+                            <button type="button" class="chip-btn" data-city="Москва">Москва</button>
+                            <button type="button" class="chip-btn" data-city="Санкт-Петербург">Санкт-Петербург</button>
+                            <button type="button" class="chip-btn" data-city="Казань">Казань</button>
+                            <button type="button" class="chip-btn" data-city="Новосибирск">Новосибирск</button>
+                            <button type="button" class="chip-btn" data-city="Екатеринбург">Екатеринбург</button>
                             <button type="button" class="chip-btn" data-city="">Без доставки</button>
                         </div>
                     </div>
@@ -1641,7 +1675,7 @@
                     title: "Глава 1: Особая посылка",
                     targetSection: "#shop",
                     desc: "Соберите корзину минимум из 2 товаров разных категорий, укажите город доставки и оформите POST /orders (расчёт через WireMock).",
-                    hint: "🕵️ Глава 1: добавьте 2+ товара из разных категорий и оставьте город доставки (например, Kazan или Moscow).",
+                    hint: "🕵️ Глава 1: добавьте 2+ товара из разных категорий и оставьте город доставки (например, Казань или Москва).",
                 },
                 {
                     key: "decline_and_pay",
@@ -2063,7 +2097,7 @@
                 const meta = document.getElementById("customer-meta");
                 if (!cust) { meta.innerHTML = ""; return; }
                 meta.innerHTML = `<span class="tag-mini">Сегмент: ${esc(cust.segment)}</span><span class="tag-mini">${esc(cust.email)}</span>`;
-                document.getElementById("shop-city").value = cust.city || "Moscow";
+                document.getElementById("shop-city").value = cust.city || "Москва";
                 renderCart();
             }
 
@@ -2959,11 +2993,11 @@
                     if (elec) cart.push({ product_id: elec.id, quantity: 1 });
                     if (book && book.id !== elec?.id) cart.push({ product_id: book.id, quantity: 1 });
                     emptyOrderArmed = false;
-                    document.getElementById("shop-city").value = "Kazan";
+                    document.getElementById("shop-city").value = "Казань";
                     document.getElementById("shop-comment").value = "Дело №402: контрольная посылка";
                     renderCart();
                     showFeedback("shop-feedback", active
-                        ? "✨ Корзина собрана для Главы 1 (2 разные категории + доставка в Kazan). Нажмите «Оформить заказ»!"
+                        ? "✨ Корзина собрана для Главы 1 (2 разные категории + доставка в Казань). Нажмите «Оформить заказ»!"
                         : "🛍️ Свободный режим: товары добавлены в корзину.", "ok");
                     document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
                     return;

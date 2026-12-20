@@ -1,15 +1,56 @@
 -- QA Kit: демонстрационные данные для учебного стенда.
 -- Скрипт идемпотентный: повторный запуск не создаёт дублей.
 
--- 300 клиентов
+-- 300 клиентов с выдуманными русскими ФИО, связанными email и городами на русском языке
 INSERT INTO customers (name, email, city, segment, created_at)
 SELECT
-    'Customer ' || g,
-    'customer' || g || '@qa.local',
-    (ARRAY['Moscow', 'Kazan', 'Novosibirsk', 'Omsk', 'Samara'])[1 + (g % 5)],
-    (ARRAY['new', 'regular', 'vip'])[1 + (g % 3)],
-    now() - (g || ' hours')::interval
+    CASE
+        WHEN g % 2 = 1 THEN
+            m_ln[1 + li_m] || ' ' || m_fn[1 + fi_m] || ' ' || m_mn[1 + mi_m]
+        ELSE
+            f_ln[1 + li_f] || ' ' || f_fn[1 + fi_f] || ' ' || f_mn[1 + mi_f]
+    END AS name,
+    CASE
+        WHEN g % 2 = 1 THEN
+            m_fn_tr[1 + fi_m] || '.' || m_ln_tr[1 + li_m] || '@qa.local'
+        ELSE
+            f_fn_tr[1 + fi_f] || '.' || f_ln_tr[1 + li_f] || '@qa.local'
+    END AS email,
+    cities[1 + ((g - 1) % 30)] AS city,
+    segments[1 + (g % 3)] AS segment,
+    now() - (g || ' hours')::interval AS created_at
 FROM generate_series(1, 300) AS g
+CROSS JOIN (
+    SELECT
+        ARRAY['Иванов','Смирнов','Кузнецов','Попов','Васильев','Петров','Соколов','Михайлов','Новиков','Фёдоров','Морозов','Волков','Алексеев','Лебедев','Семёнов','Егоров','Павлов','Козлов','Степанов','Николаев'] AS m_ln,
+        ARRAY['Иванова','Смирнова','Кузнецова','Попова','Васильева','Петрова','Соколова','Михайлова','Новикова','Фёдорова','Морозова','Волкова','Алексеева','Лебедева','Семёнова','Егорова','Павлова','Козлова','Степанова','Николаева'] AS f_ln,
+        ARRAY['ivanov','smirnov','kuznetsov','popov','vasiliev','petrov','sokolov','mikhailov','novikov','fedorov','morozov','volkov','alekseev','lebedev','semenov','egorov','pavlov','kozlov','stepanov','nikolaev'] AS m_ln_tr,
+        ARRAY['ivanova','smirnova','kuznetsova','popova','vasilieva','petrova','sokolova','mikhailova','novikova','fedorova','morozova','volkova','alekseeva','lebedeva','semenova','egorova','pavlova','kozlova','stepanova','nikolaeva'] AS f_ln_tr,
+        ARRAY['Александр','Дмитрий','Максим','Сергей','Андрей','Алексей','Артём','Илья','Кирилл','Михаил','Никита','Матвей','Роман','Егор','Иван'] AS m_fn,
+        ARRAY['aleksandr','dmitriy','maksim','sergey','andrey','aleksey','artem','ilya','kirill','mikhail','nikita','matvey','roman','egor','ivan'] AS m_fn_tr,
+        ARRAY['Александрович','Дмитриевич','Сергеевич','Андреевич','Алексеевич','Иванович','Михайлович','Николаевич','Петрович','Викторович','Владимирович','Олегович'] AS m_mn,
+        ARRAY['Анна','Мария','Елена','Ольга','Наталья','Татьяна','Екатерина','Светлана','Юлия','Дарья','Алина','Полина','Ксения','Виктория','Ирина'] AS f_fn,
+        ARRAY['anna','maria','elena','olga','natalya','tatyana','ekaterina','svetlana','yulia','darya','alina','polina','ksenia','victoria','irina'] AS f_fn_tr,
+        ARRAY['Александровна','Дмитриевна','Сергеевна','Андреевна','Алексеевна','Ивановна','Михайловна','Николаевна','Петровна','Викторовна','Владимировна','Олеговна'] AS f_mn,
+        ARRAY[
+            'Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань',
+            'Нижний Новгород', 'Челябинск', 'Красноярск', 'Самара', 'Уфа',
+            'Ростов-на-Дону', 'Омск', 'Краснодар', 'Воронеж', 'Пермь',
+            'Волгоград', 'Саратов', 'Тюмень', 'Тольятти', 'Барнаул',
+            'Ижевск', 'Махачкала', 'Хабаровск', 'Ульяновск', 'Иркутск',
+            'Владивосток', 'Ярославль', 'Севастополь', 'Томск', 'Калининград'
+        ] AS cities,
+        ARRAY['new', 'regular', 'vip'] AS segments
+) AS dict
+CROSS JOIN LATERAL (
+    SELECT
+        ((g - 1) / 2) % 20 AS li_m,
+        ((((g - 1) / 2) / 20) + ((((g - 1) / 2) % 20) * 7)) % 15 AS fi_m,
+        ((((g - 1) / 2) / 20) * 5 + ((((g - 1) / 2) % 20) * 3) + 2) % 12 AS mi_m,
+        (((g - 1) / 2) + 7) % 20 AS li_f,
+        ((((g - 1) / 2) / 20) + (((((g - 1) / 2) + 7) % 20) * 4) + 3) % 15 AS fi_f,
+        ((((g - 1) / 2) / 20) * 7 + (((((g - 1) / 2) + 7) % 20) * 5) + 1) % 12 AS mi_f
+) AS idx
 WHERE NOT EXISTS (SELECT 1 FROM customers);
 
 -- 200 товаров
