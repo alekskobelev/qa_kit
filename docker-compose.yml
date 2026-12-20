@@ -161,6 +161,45 @@ services:
     volumes:
       - metabase_data:/metabase.db
 
+  metabase-init:
+    image: python:3.12-slim
+    container_name: qa_metabase_init
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+    profiles:
+      - analytics
+    depends_on:
+      metabase:
+        condition: service_started
+      metabase-db-setup:
+        condition: service_completed_successfully
+    environment:
+      METABASE_URL: http://metabase:3000
+      METABASE_ADMIN_EMAIL: ${METABASE_ADMIN_EMAIL:-qa-admin@qa-kit.local}
+      METABASE_ADMIN_PASSWORD: ${METABASE_ADMIN_PASSWORD:-QaKitAdmin2026!}
+      METABASE_ADMIN_FIRST_NAME: ${METABASE_ADMIN_FIRST_NAME:-QA}
+      METABASE_ADMIN_LAST_NAME: ${METABASE_ADMIN_LAST_NAME:-Admin}
+      METABASE_SITE_NAME: ${METABASE_SITE_NAME:-QA Kit BI}
+      METABASE_SITE_LOCALE: ${METABASE_SITE_LOCALE:-ru}
+      METABASE_DB_NAME: ${METABASE_DB_NAME:-QA Kit PostgreSQL}
+      METABASE_DB_HOST: postgres
+      METABASE_DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-qa_kit}
+      METABASE_DB_USER: metabase_reader
+      METABASE_DB_PASSWORD: ${METABASE_DB_PASSWORD:-metabase_readonly}
+    volumes:
+      - ./infra/metabase/init-metabase.py:/init-metabase.py:ro
+    command: ["python3", "/init-metabase.py"]
+    restart: "no"
+
   kafka:
     image: redpandadata/redpanda:v24.1.9
     container_name: qa_kafka

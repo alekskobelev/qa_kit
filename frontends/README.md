@@ -42,9 +42,19 @@
 
 ### Настройка подключения Metabase
 
-Чтобы запустить Metabase вместе с зависимостями и обновлённым порталом, выполните из корня проекта `docker compose --profile analytics up -d --build portal metabase`.
+Чтобы запустить Metabase вместе с зависимостями, автоматической первичной настройкой (`metabase-init`) и обновлённым порталом, выполните из корня проекта:
 
-Metabase работает на `http://localhost:3001` (порт 3000 занят Grafana). Для текущего локального экземпляра создан администратор `QA Admin` (`qa-admin@qa-kit.local`, команда `QA Kit`). При настройке нового экземпляра создайте локального администратора. Пароль администратора задаётся при первичной настройке: сохраните его в локальном менеджере паролей, но не добавляйте в README или репозиторий. Затем выберите добавление базы PostgreSQL и введите:
+```powershell
+docker compose --profile analytics up -d --build portal metabase-init
+```
+
+Metabase работает на `http://localhost:3001` (порт 3000 занят Grafana). Сервис `metabase-init` (`infra/metabase/init-metabase.py`) при каждом запуске автоматически и идемпотентно:
+
+- завершает первичную настройку на чистом томе `metabase_data` с демо-учётной записью администратора `qa-admin@qa-kit.local` / `QaKitAdmin2026!` (можно переопределить через `METABASE_ADMIN_EMAIL` и `METABASE_ADMIN_PASSWORD` в `.env`);
+- выставляет русскую локаль (`ru`) и отключает анонимную телеметрию;
+- проверяет/добавляет подключение **QA Kit PostgreSQL** к базе `qa_kit` через read-only роль `metabase_reader` и запускает синхронизацию схемы.
+
+Параметры подключения (если потребуется настроить вручную):
 
 | Поле | Значение |
 |---|---|
@@ -54,7 +64,9 @@ Metabase работает на `http://localhost:3001` (порт 3000 занят
 | Username | `metabase_reader` |
 | Password | `metabase_readonly` по умолчанию |
 
-Это read-only учётная запись: она может читать таблицы и последовательности, но не изменять данные. Чтобы изменить пароль, задайте `METABASE_DB_PASSWORD` в корневом `.env` (создайте его из `.env.example`), затем примените его командами `docker compose --profile analytics up -d --force-recreate metabase-db-setup metabase`. Учётная запись и права создаются повторно при запуске, включая уже существующий том PostgreSQL. Состояние Metabase (дашборды, вопросы и учётная запись администратора) сохраняется в отдельном Docker-томе `metabase_data`.
+Это read-only учётная запись: она может читать таблицы и последовательности, но не изменять данные. Чтобы изменить пароль, задайте `METABASE_DB_PASSWORD` в корневом `.env` (создайте его из `.env.example`), затем примените его командами `docker compose --profile analytics up -d --force-recreate metabase-db-setup metabase metabase-init`. Учётная запись и права создаются повторно при запуске, включая уже существующий том PostgreSQL. Состояние Metabase (дашборды, вопросы и учётная запись администратора) сохраняется в отдельном Docker-томе `metabase_data`.
+
+Если вы вручную сменили пароль администратора Metabase в UI, `metabase-init` аккуратно пропустит обновление (код выхода `0`) и не перезапишет ваши настройки.
 
 `worker-kafka` и Filebeat работают в фоне, отдельного веб-интерфейса у них нет. Worker читает события и сохраняет их в PostgreSQL; Filebeat собирает логи контейнеров в Elasticsearch. Логи можно открыть в Kibana либо получить командами `docker compose logs -f <service>` (например `docker compose logs -f worker-kafka` и `docker compose logs -f filebeat`). Для смены интерфейса привязки админ- и инфра-портов на хосте используйте `BIND_HOST` в `.env` (по умолчанию `127.0.0.1`).
 

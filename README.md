@@ -75,8 +75,16 @@ docker compose ps
 | Node Exporter / cAdvisor | http://localhost:9101/metrics · http://localhost:8083 |
 | Sentry Local Tracker | http://localhost:9999 (`DSN: http://qa@sentry:9999/1`) |
 
-Подробные параметры подключения к PostgreSQL приведены в [руководстве по запуску](docs/guides/start.md).
-Metabase вынесен в отдельный Compose-профиль `analytics` и подключается к PostgreSQL через read-only роль `metabase_reader`; инструкции по запуску и настройке — в [README фронтенда](frontends/README.md). Фоновые `worker-kafka` и `filebeat` не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`.
+### Демо-доступы (учебный стенд)
+
+| Сервис | Логин / Пользователь | Пароль | Примечание |
+|---|---|---|---|
+| **Metabase UI** (`http://localhost:3001`) | `qa-admin@qa-kit.local` | `QaKitAdmin2026!` | Автонастройка `metabase-init` (`METABASE_ADMIN_EMAIL`, `METABASE_ADMIN_PASSWORD`) |
+| **Metabase → PostgreSQL** | `metabase_reader` | `metabase_readonly` | Read-only роль; внутри сети Docker: `postgres:5432/qa_kit` (`METABASE_DB_PASSWORD`) |
+| **PostgreSQL 18** (`127.0.0.1:15432`) | `qa` | `qa` | БД `qa_kit` (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`) |
+| **Grafana** (`http://localhost:3000`) | `admin` | `admin` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` |
+
+Metabase вынесен в Compose-профиль `analytics` и запускается командой `docker compose --profile analytics up -d metabase-init`. Все демо-пароли переопределяются в `.env` (см. [.env.example](.env.example)), а подробности по подключению — в [руководстве по запуску](docs/guides/start.md) и [README фронтенда](frontends/README.md). Фоновые `worker-kafka` и `filebeat` не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`.
 
 ---
 
