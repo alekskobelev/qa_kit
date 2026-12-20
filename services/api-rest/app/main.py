@@ -1,70 +1,67 @@
-import os
-import time
+from contextlib import asynccontextmanager
 import json
 import logging
-import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration
-from fastapi.middleware.cors import CORSMiddleware
+import os
+from typing import Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
-from prometheus_fastapi_instrumentator import Instrumentator
 
-from .models import Base, Order
-from .database import engine, SessionLocal
-from .routes_orders import (
-    router as orders_router,
-    STATUS_CREATED,
-    change_status,
-    emit_event,
-)
-from .routes_catalog import router as catalog_router
+from common.db import init_db as common_init_db
+from common.tracing import init_sentry
+
+from .chaos import router as chaos_router
+from .database import SessionLocal, engine
+from .models import Base, Order, OrderItem, Payment
 from .pagination import PAGINATION_HEADERS
+from .redis_client import ping_redis
+from .routes_catalog import router as catalog_router
+from .routes_orders import (
+    STATUS_CREATED,
+    change_status_by_id,
+    emit_event,
+    router as orders_router,
+)
+from .tracing import setup_fastapi_tracing
 from .websocket_manager import manager
 
-sentry_dsn = os.getenv("SENTRY_DSN")
-if not sentry_dsn:
-    logging.getLogger(__name__).warning(
-        "Sentry is disabled because SENTRY_DSN is not configured."
-    )
-
-sentry_sdk.init(
-    dsn=sentry_dsn or None,
-    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
-    integrations=[
-        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
-    ],
-)
+logger = logging.getLogger(__name__)
+init_sentry(__name__)
 
 RESET_ORDERS = os.getenv("RESET_ORDERS_ON_START", "false").lower() == "true"
 
-last_database_error = None
-for _ in range(10):
-    try:
-        if RESET_ORDERS:
-            Order.__table__.drop(bind=engine, checkfirst=True)
-        Base.metadata.create_all(bind=engine)
-        break
-    except OperationalError as exc:
-        last_database_error = exc
-        time.sleep(2)
-else:
-    raise RuntimeError(
-        "PostgreSQL is unavailable after 10 startup attempts"
-    ) from last_database_error
+
+def init_db() -> None:
+    drop_tables = (
+        [OrderItem.__table__, Payment.__table__, Order.__table__]
+        if RESET_ORDERS
+        else None
+    )
+    common_init_db(engine, base=Base, drop_tables=drop_tables)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
 
 
 class HealthResponse(BaseModel):
     status: str
+    postgres: str = "ok"
+    redis: Optional[str] = None
 
 
-app = FastAPI(title="QA Kit REST API", version="0.1.0")
+app = FastAPI(title="QA Kit REST API", version="0.1.0", lifespan=lifespan)
 
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
-    "http://localhost:8090,http://localhost:8091,http://127.0.0.1:8090,http://127.0.0.1:8091",
+    "http://localhost:8090,http://localhost:8091,http://localhost:8088,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8088",
 ).split(",")
 
 app.add_middleware(
@@ -73,14 +70,18 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=PAGINATION_HEADERS,
+    expose_headers=[*PAGINATION_HEADERS, "X-Cache"],
 )
 
-Instrumentator().instrument(app).expose(app)
+setup_fastapi_tracing(app, "api-rest")
+Instrumentator(
+    excluded_handlers=["/health", "/metrics"],
+    should_group_status_codes=False,
+).instrument(app).expose(app)
 
 
 @app.get("/health", response_model=HealthResponse)
-async def health():
+def health():
     db = SessionLocal()
     try:
         db.execute(text("SELECT 1"))
@@ -91,7 +92,37 @@ async def health():
         ) from exc
     finally:
         db.close()
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "postgres": "ok",
+        "redis": ping_redis(),
+    }
+
+
+def _ws_create_order_sync(customer: str) -> dict:
+    with SessionLocal() as db:
+        order = Order(customer=customer, status=STATUS_CREATED)
+        db.add(order)
+        db.commit()
+        db.refresh(order)
+        return {"id": order.id, "customer": order.customer, "status": order.status}
+
+
+def _ws_get_order_sync(order_id: int) -> Optional[dict]:
+    with SessionLocal() as db:
+        order = db.query(Order).filter(Order.id == order_id).first()
+        if not order:
+            return None
+        return {"id": order.id, "customer": order.customer, "status": order.status}
+
+
+def _parse_int_id(raw_id) -> Optional[int]:
+    if isinstance(raw_id, (bool, float)):
+        return None
+    try:
+        return int(raw_id)
+    except (TypeError, ValueError):
+        return None
 
 
 @app.websocket("/ws/orders")
@@ -124,7 +155,7 @@ async def orders_ws(websocket: WebSocket):
 
             if action == "create_order":
                 customer = data.get("customer")
-                if not customer:
+                if not customer or not isinstance(customer, str) or not customer.strip():
                     await websocket.send_text(
                         json.dumps(
                             {
@@ -136,27 +167,15 @@ async def orders_ws(websocket: WebSocket):
                     )
                     continue
 
-                db = SessionLocal()
-                try:
-                    order = Order(customer=customer, status=STATUS_CREATED)
-                    db.add(order)
-                    db.commit()
-                    db.refresh(order)
-                finally:
-                    db.close()
-
-                await emit_event("order_created", order)
+                order_data = await run_in_threadpool(_ws_create_order_sync, customer.strip())
+                await emit_event("order_created", order_data)
 
                 await websocket.send_text(
                     json.dumps(
                         {
                             "type": "result",
                             "action": "create_order",
-                            "order": {
-                                "id": order.id,
-                                "customer": order.customer,
-                                "status": order.status,
-                            },
+                            "order": order_data,
                         }
                     )
                 )
@@ -166,21 +185,20 @@ async def orders_ws(websocket: WebSocket):
                 order_id = data.get("order_id")
                 new_status = data.get("status")
 
-                if order_id is None or new_status is None:
+                if order_id is None or not isinstance(new_status, str) or not new_status.strip():
                     await websocket.send_text(
                         json.dumps(
                             {
                                 "type": "error",
                                 "action": "change_status",
-                                "error": "order_id and status are required",
+                                "error": "order_id and non-empty string status are required",
                             }
                         )
                     )
                     continue
 
-                try:
-                    order_id_int = int(order_id)
-                except Exception:
+                order_id_int = _parse_int_id(order_id)
+                if order_id_int is None:
                     await websocket.send_text(
                         json.dumps(
                             {
@@ -192,50 +210,33 @@ async def orders_ws(websocket: WebSocket):
                     )
                     continue
 
-                db = SessionLocal()
                 try:
-                    order = db.query(Order).filter(Order.id == order_id_int).first()
-                    if not order:
-                        await websocket.send_text(
-                            json.dumps(
-                                {
-                                    "type": "error",
-                                    "action": "change_status",
-                                    "error": "order not found",
-                                }
-                            )
-                        )
-                        continue
-
-                    try:
-                        updated = await change_status(order, new_status, db)
-                    except HTTPException as exc:
-                        await websocket.send_text(
-                            json.dumps(
-                                {
-                                    "type": "error",
-                                    "action": "change_status",
-                                    "error": exc.detail,
-                                }
-                            )
-                        )
-                        continue
-
+                    updated = await change_status_by_id(order_id_int, new_status.strip())
+                except HTTPException as exc:
                     await websocket.send_text(
                         json.dumps(
                             {
-                                "type": "result",
+                                "type": "error",
                                 "action": "change_status",
-                                "order": {
-                                    "id": updated.id,
-                                    "customer": updated.customer,
-                                    "status": updated.status,
-                                },
+                                "error": exc.detail,
                             }
                         )
                     )
-                finally:
-                    db.close()
+                    continue
+
+                await websocket.send_text(
+                    json.dumps(
+                        {
+                            "type": "result",
+                            "action": "change_status",
+                            "order": {
+                                "id": updated["id"],
+                                "customer": updated["customer"],
+                                "status": updated["status"],
+                            },
+                        }
+                    )
+                )
                 continue
 
             if action == "get_order":
@@ -252,9 +253,8 @@ async def orders_ws(websocket: WebSocket):
                     )
                     continue
 
-                try:
-                    order_id_int = int(order_id)
-                except Exception:
+                order_id_int = _parse_int_id(order_id)
+                if order_id_int is None:
                     await websocket.send_text(
                         json.dumps(
                             {
@@ -266,36 +266,28 @@ async def orders_ws(websocket: WebSocket):
                     )
                     continue
 
-                db = SessionLocal()
-                try:
-                    order = db.query(Order).filter(Order.id == order_id_int).first()
-                    if not order:
-                        await websocket.send_text(
-                            json.dumps(
-                                {
-                                    "type": "error",
-                                    "action": "get_order",
-                                    "error": "order not found",
-                                }
-                            )
-                        )
-                        continue
-
+                order_data = await run_in_threadpool(_ws_get_order_sync, order_id_int)
+                if not order_data:
                     await websocket.send_text(
                         json.dumps(
                             {
-                                "type": "result",
+                                "type": "error",
                                 "action": "get_order",
-                                "order": {
-                                    "id": order.id,
-                                    "customer": order.customer,
-                                    "status": order.status,
-                                },
+                                "error": "order not found",
                             }
                         )
                     )
-                finally:
-                    db.close()
+                    continue
+
+                await websocket.send_text(
+                    json.dumps(
+                        {
+                            "type": "result",
+                            "action": "get_order",
+                            "order": order_data,
+                        }
+                    )
+                )
                 continue
 
             await websocket.send_text(
@@ -308,8 +300,33 @@ async def orders_ws(websocket: WebSocket):
                 )
             )
     except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        logger.warning("WebSocket /ws/orders closed with error: %s", exc)
+    finally:
         manager.disconnect(websocket)
 
 
 app.include_router(orders_router)
 app.include_router(catalog_router)
+app.include_router(chaos_router)
+
+
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        routes=app.routes,
+    )
+    metrics_get = schema.get("paths", {}).get("/metrics", {}).get("get")
+    if isinstance(metrics_get, dict):
+        resp_200 = metrics_get.setdefault("responses", {}).setdefault("200", {})
+        resp_200["description"] = resp_200.get("description") or "Successful Response"
+        resp_200["content"] = {"text/plain": {"schema": {"type": "string"}}}
+    app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi

@@ -5,3 +5,7 @@ psycopg2-binary==2.9.13
 strawberry-graphql[fastapi]==0.343.1
 prometheus-fastapi-instrumentator==8.1.0
 sentry-sdk==3.0.2
+kafka-python==3.0.13
+opentelemetry-api>=1.25.0
+opentelemetry-sdk>=1.25.0
+redis>=5.0.0

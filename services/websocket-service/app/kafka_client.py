@@ -1,24 +1,15 @@
 import os
-import json
-from kafka import KafkaProducer
 
-KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS")
+from common.kafka_client import publish_json
+from common.tracing import inject_traceparent
+
+KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "").strip()
 KAFKA_TOPIC = os.getenv("KAFKA_WS_TOPIC", "ws_events")
 
-producer = None
 
-def get_producer():
-    global producer
-    if producer is None and KAFKA_BOOTSTRAP:
-        producer = KafkaProducer(
-            bootstrap_servers=KAFKA_BOOTSTRAP,
-            value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-        )
-    return producer
-
-def emit(event: dict):
-    p = get_producer()
-    if not p:
+def emit(event: dict) -> bool:
+    if not KAFKA_BOOTSTRAP:
         return False
-    p.send(KAFKA_TOPIC, event)
-    return True
+    payload = dict(event)
+    inject_traceparent(payload)
+    return publish_json(KAFKA_TOPIC, payload, bootstrap_servers=KAFKA_BOOTSTRAP)

@@ -1,12 +1,28 @@
 # SOAP API
 
-The SOAP service provides the `GetOrder` operation. Its endpoint is `http://localhost:8082/`, and the WSDL is available at `http://localhost:8082/?wsdl`. The WSDL describes the service; to invoke it interactively, import that URL into a SOAP client such as SoapUI.
+SOAP-сервис предоставляет операцию `GetOrder` по адресу `http://localhost:8082/` (реализация на **Spyne 2.14.0** с патчем совместимости `six.moves` для Python 3.12 и поддержкой CORS/preflight для запросов из браузерного Playground). WSDL-описание доступно на `http://localhost:8082/?wsdl` — импортируйте его в SoapUI, Postman или другой SOAP-клиент.
 
-## Get an order
+## Получение заказа (`GetOrder`)
 
-In the SOAP client, select `GetOrder`, provide the order `id`, and send the request. The response contains `id`, `customer`, `status`, and `error`. If no order exists, the response reports `order not found`.
+Пример XML-запроса (`POST http://localhost:8082/`, `Content-Type: text/xml; charset=utf-8`):
 
-The health endpoint is `http://localhost:8082/health`. SOAP service startup requires PostgreSQL to be available. Check the container status and logs from the repository root:
+```xml
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:qa="qa.soap.orders">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <qa:GetOrder>
+         <qa:id>1</qa:id>
+      </qa:GetOrder>
+   </soapenv:Body>
+</soapenv:Envelope>
+```
+
+Ответ содержит поля `id`, `customer`, `status` и `error`. Если заказ не найден, сервис возвращает `error: "order not found"`.
+
+## Healthcheck и проверка работы
+
+- `GET http://localhost:8082/health` проверяет подключение к PostgreSQL (`SELECT 1`): возвращает `200 OK` (`{"status":"ok"}`) или `503 Service Unavailable` при недоступности базы.
+- Доступ через API Gateway: `http://localhost:8088/soap/?wsdl`.
 
 ```powershell
 docker compose ps soap-service

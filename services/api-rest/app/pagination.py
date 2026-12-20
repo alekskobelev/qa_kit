@@ -44,9 +44,10 @@ def paginate(
 
     total = query.order_by(None).count()
     pages = max(1, math.ceil(total / per_page)) if total else 1
-    if page > pages:
-        page = pages
-
-    items = query.offset((page - 1) * per_page).limit(per_page).all()
+    items = (
+        []
+        if page > pages
+        else query.offset((page - 1) * per_page).limit(per_page).all()
+    )
     set_pagination_headers(response, page, per_page, total, pages)
     return items

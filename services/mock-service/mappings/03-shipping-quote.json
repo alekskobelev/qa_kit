@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/shipping/quote"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "carrier": "QA Express",
+      "city": "{{#if request.query.city}}{{{regexExtract request.query.city '^[A-Za-zА-Яа-яЁё0-9 ._-]{1,64}$' default='Moscow'}}}{{else}}Moscow{{/if}}",
+      "eta_days": 2,
+      "cost": 350.0,
+      "currency": "RUB"
+    },
+    "transformers": ["response-template"]
+  }
+}

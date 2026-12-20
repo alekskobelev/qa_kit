@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/slow"
+  },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 2500,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "ok",
+      "delayed_ms": 2500
+    }
+  }
+}

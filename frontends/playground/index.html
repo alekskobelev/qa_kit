@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Рабочее место для тестирования REST, GraphQL и WebSocket API в QA Kit.">
     <meta name="theme-color" content="#f3f7f5">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
         :root {
             color-scheme: light;
@@ -14,7 +15,7 @@
             --surface: #ffffff;
             --surface-soft: #f7faf8;
             --ink: #17251f;
-            --muted: #718078;
+            --muted: #505f58;
             --line: #e2ebe6;
             --accent: #087c5a;
             --accent-hover: #066447;
@@ -100,6 +101,13 @@
         .brand {
             gap: 11px;
             min-width: 0;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .brand:hover .brand-mark {
+            filter: brightness(1.08);
         }
 
         .brand-mark {
@@ -1137,13 +1145,13 @@
 
 <body>
     <header class="topbar">
-        <div class="brand">
+        <a class="brand" id="brand-home-link" href="http://localhost:8090" title="На главную страницу QA Kit">
             <div class="brand-mark" aria-hidden="true">Q</div>
             <div>
-                <div class="brand-name">QA Kit <span class="brand-subtitle">/ API Playground</span></div>
+                <div class="brand-name">QA Kit <span class="brand-subtitle">/ Песочница API</span></div>
                 <div class="brand-subtitle">Интерактивная лаборатория запросов</div>
             </div>
-        </div>
+        </a>
         <div class="top-actions">
             <details class="target-settings" id="target-settings">
                 <summary>Среда запросов</summary>
@@ -1174,6 +1182,7 @@
             </details>
             <a class="top-link" href="http://localhost:8090/docs/guides/playground.html" target="_blank" rel="noopener noreferrer">Инструкция ↗</a>
             <a class="top-link" href="http://localhost:8090/frontends/README.html" target="_blank" rel="noopener noreferrer">README ↗</a>
+            <a class="top-link" href="http://localhost:8090/trainer.html" target="_blank" rel="noopener noreferrer">Тренажёр ↗</a>
             <a class="top-link" href="http://localhost:8090" target="_blank" rel="noopener noreferrer">Портал ↗</a>
         </div>
     </header>
@@ -1223,7 +1232,7 @@
         <main class="content">
             <div class="heading-row">
                 <div>
-                    <p class="eyebrow" id="page-eyebrow">REQUEST WORKSPACE</p>
+                    <p class="eyebrow" id="page-eyebrow">РАБОЧАЯ ОБЛАСТЬ</p>
                     <h1 id="page-title">REST API</h1>
                     <p class="page-description" id="page-description">Собирайте HTTP-запросы, анализируйте ответы и повторяйте недавние сценарии.</p>
                 </div>
@@ -1238,7 +1247,7 @@
                     <div class="panel-heading">
                         <div>
                             <span class="panel-title">Конструктор</span>
-                            <span class="panel-caption" id="editor-caption">HTTP request</span>
+                            <span class="panel-caption" id="editor-caption">HTTP-запрос</span>
                         </div>
                         <div class="panel-actions">
                             <button class="icon-button" id="copy-curl" type="button" title="Скопировать команду cURL">cURL</button>
@@ -1267,31 +1276,31 @@
 
                             <div class="tool-tabs" role="tablist" aria-label="Параметры запроса">
                                 <button class="tab-button" type="button" role="tab" data-rest-tab="params" aria-selected="true">Параметры</button>
-                                <button class="tab-button" type="button" role="tab" data-rest-tab="headers" aria-selected="false">Headers</button>
-                                <button class="tab-button" type="button" role="tab" data-rest-tab="body" aria-selected="false">Body</button>
+                                <button class="tab-button" type="button" role="tab" data-rest-tab="headers" aria-selected="false">Заголовки</button>
+                                <button class="tab-button" type="button" role="tab" data-rest-tab="body" aria-selected="false">Тело запроса</button>
                             </div>
 
                             <div class="editor-section" data-rest-section="params">
                                 <div class="field-heading">
-                                    <label class="field-label" for="rest-params">Query parameters</label>
+                                    <label class="field-label" for="rest-params">Параметры запроса (Query)</label>
                                     <span class="field-note">по одному key=value на строку</span>
                                 </div>
-                                <textarea class="editor compact" id="rest-params" spellcheck="false" aria-label="Query parameters">page=1
+                                <textarea class="editor compact" id="rest-params" spellcheck="false" aria-label="Параметры запроса">page=1
 per_page=20</textarea>
                                 <p class="request-hint">Укажите фильтры, например <code>status=created</code>. Параметры добавятся к URL при отправке.</p>
                             </div>
 
                             <div class="editor-section" data-rest-section="headers" hidden>
                                 <div class="field-heading">
-                                    <label class="field-label" for="rest-headers">Request headers (JSON object)</label>
+                                    <label class="field-label" for="rest-headers">Заголовки запроса (JSON-объект)</label>
                                     <span class="field-note">например Content-Type</span>
                                 </div>
-                                <textarea class="editor compact" id="rest-headers" spellcheck="false" aria-label="Request headers">{}</textarea>
+                                <textarea class="editor compact" id="rest-headers" spellcheck="false" aria-label="Заголовки запроса">{}</textarea>
                             </div>
 
                             <div class="editor-section" data-rest-section="body" hidden>
                                 <div class="field-heading">
-                                    <label class="field-label" for="rest-body">Request body</label>
+                                    <label class="field-label" for="rest-body">Тело запроса</label>
                                     <span class="field-note">JSON или пустое тело</span>
                                 </div>
                                 <textarea class="editor" id="rest-body" spellcheck="false" aria-label="Request body">{
@@ -1314,22 +1323,22 @@ per_page=20</textarea>
                             <div class="graphql-columns">
                                 <div>
                                     <div class="field-heading">
-                                        <label class="field-label" for="gql-query">GraphQL query</label>
+                                        <label class="field-label" for="gql-query">Запрос GraphQL</label>
                                         <span class="field-note">Ctrl + Enter для выполнения</span>
                                     </div>
-                                    <textarea class="editor" id="gql-query" spellcheck="false" aria-label="GraphQL query"></textarea>
+                                    <textarea class="editor" id="gql-query" spellcheck="false" aria-label="Запрос GraphQL"></textarea>
                                 </div>
                                 <div>
                                     <div class="field-heading">
-                                        <label class="field-label" for="gql-variables">Variables (JSON)</label>
+                                        <label class="field-label" for="gql-variables">Переменные (JSON)</label>
                                         <span class="field-note">необязательно</span>
                                     </div>
-                                    <textarea class="editor compact" id="gql-variables" spellcheck="false" aria-label="GraphQL variables">{}</textarea>
+                                    <textarea class="editor compact" id="gql-variables" spellcheck="false" aria-label="Переменные GraphQL">{}</textarea>
                                 </div>
                             </div>
                             <div class="request-toolbar">
                                 <span class="url-preview" id="gql-url-preview"></span>
-                                <button class="primary-button" id="gql-send" type="button">Выполнить query</button>
+                                <button class="primary-button" id="gql-send" type="button">Выполнить запрос</button>
                             </div>
                         </section>
 
@@ -1354,7 +1363,7 @@ per_page=20</textarea>
 
                         <section class="protocol-view" id="websocket-view" hidden>
                             <div class="field-heading">
-                                <label class="field-label" for="ws-url">WebSocket endpoint</label>
+                                <label class="field-label" for="ws-url">Адрес WebSocket</label>
                                 <span class="field-note">поддерживаются ws:// и wss://</span>
                             </div>
                             <div class="ws-url-row">
@@ -1377,7 +1386,7 @@ per_page=20</textarea>
                                 </select>
                             </div>
                             <div class="field-heading">
-                                <label class="field-label" for="ws-message">JSON message</label>
+                                <label class="field-label" for="ws-message">JSON-сообщение</label>
                                 <span class="field-note">сервер ожидает объект JSON</span>
                             </div>
                             <textarea class="editor compact" id="ws-message" spellcheck="false" aria-label="WebSocket JSON message"></textarea>
@@ -1431,11 +1440,32 @@ per_page=20</textarea>
         const CONFIG_KEY = "qa-playground-targets-v1";
         const MAX_HISTORY = 15;
         const hostname = window.location.hostname || "localhost";
+        const isGateway = window.location.port === "8088";
+        const brandHomeLink = document.getElementById("brand-home-link");
+        if (brandHomeLink) {
+            brandHomeLink.href = isGateway ? `${window.location.origin}/` : `http://${hostname}:8090/`;
+        }
+        if (isGateway) {
+            document.querySelectorAll('a[href^="http://localhost:8090"]').forEach((link) => {
+                try {
+                    const url = new URL(link.href);
+                    link.href = `${window.location.origin}${url.pathname}${url.search}${url.hash}`;
+                } catch {}
+            });
+        } else if (hostname !== "localhost") {
+            document.querySelectorAll('a[href^="http://localhost:"]').forEach((link) => {
+                try {
+                    const url = new URL(link.href);
+                    url.hostname = hostname;
+                    link.href = url.href;
+                } catch {}
+            });
+        }
         const defaults = {
-            rest: `http://${hostname}:8000`,
-            graphql: `http://${hostname}:8001/graphql`,
-            websocket: `ws://${hostname}:8002/ws?channel=general`,
-            grpcui: `http://${hostname}:8084`
+            rest: isGateway ? `${window.location.origin}/api` : `http://${hostname}:8000`,
+            graphql: isGateway ? `${window.location.origin}/graphql` : `http://${hostname}:8001/graphql`,
+            websocket: isGateway ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws?channel=general` : `ws://${hostname}:8002/ws?channel=general`,
+            grpcui: isGateway ? `${window.location.origin}/grpcui/` : `http://${hostname}:8084`
         };
         const graphqlTemplates = {
             orders: {
@@ -1455,13 +1485,45 @@ per_page=20</textarea>
                 variables: { id: 1, status: "paid" }
             }
         };
+        const soapEnvelopeExample = [
+            '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:qa="qa.soap.orders">',
+            "   <soapenv:Header/>",
+            "   <soapenv:Body>",
+            "      <qa:GetOrder>",
+            "         <qa:id>1</qa:id>",
+            "      </qa:GetOrder>",
+            "   </soapenv:Body>",
+            "</soapenv:Envelope>"
+        ].join("\n");
         const restExamples = [
             { name: "Список заказов", method: "GET", path: "/orders", params: "page=1\nper_page=20" },
             { name: "Создать заказ", method: "POST", path: "/orders", body: { customer: "QA learner", comment: "Created from Playground" } },
             { name: "Заказ по ID", method: "GET", path: "/orders/1", params: "" },
-            { name: "Оплатить заказ", method: "POST", path: "/orders/1/pay", params: "", body: "" },
+            { name: "Оплатить заказ (200)", method: "POST", path: "/orders/1/pay", params: "", body: { method: "card", card_last4: "4242" } },
+            { name: "Оплата отказ 402 (0000)", method: "POST", path: "/orders/1/pay", params: "", body: { method: "card", card_last4: "0000" } },
+            { name: "Отгрузить заказ", method: "POST", path: "/orders/1/ship", params: "", body: "" },
+            { name: "Доставить заказ", method: "POST", path: "/orders/1/deliver", params: "", body: "" },
+            { name: "Отменить заказ", method: "POST", path: "/orders/1/cancel", params: "", body: "" },
+            { name: "События заказа (PG)", method: "GET", path: "/orders/1/events", params: "" },
+            { name: "Режим сбоев (/chaos)", method: "GET", path: "/chaos", params: "" },
+            {
+                name: "Включить Chaos 503",
+                method: "POST",
+                path: "/chaos",
+                params: "",
+                body: { slow_payment_ms: 0, force_payment_503: true, allow_invalid_transition: false, skip_cache_invalidation: false }
+            },
+            { name: "Сбросить Chaos", method: "POST", path: "/chaos/reset", params: "", body: "" },
             { name: "Клиенты", method: "GET", path: "/customers", params: "page=1\nper_page=20" },
-            { name: "Каталог товаров", method: "GET", path: "/products", params: "page=1\nper_page=20" }
+            { name: "Каталог товаров", method: "GET", path: "/products", params: "page=1\nper_page=20" },
+            {
+                name: "SOAP GetOrder (XML)",
+                method: "POST",
+                path: isGateway ? `${window.location.origin}/soap/` : `http://${hostname}:8082/`,
+                params: "",
+                headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: "\"GetOrder\"" },
+                body: soapEnvelopeExample
+            }
         ];
         const wsTemplates = {
             echo: () => ({ action: "echo", payload: { text: "hello from QA Kit" }, request_id: requestId() }),
@@ -1516,6 +1578,7 @@ per_page=20</textarea>
         let activeController = null;
         let cancelRequested = false;
         let lastResponseText = "";
+        let lastResponseContentType = "";
         let toastTimer = 0;
         let websocket = null;
         let historyItems = loadHistory();
@@ -1781,6 +1844,12 @@ per_page=20</textarea>
                 const firstLine = (item.query || "GraphQL query").split("\n").find((line) => line.trim());
                 return firstLine.trim().slice(0, 56);
             }
+            if (item.protocol === "websocket") {
+                try {
+                    const parsed = JSON.parse(item.message || "{}");
+                    if (parsed && parsed.action) return `WS ${parsed.action}`;
+                } catch {}
+            }
             return "WebSocket message";
         }
 
@@ -1804,6 +1873,13 @@ per_page=20</textarea>
             } else if (item.protocol === "graphql") {
                 gqlQuery.value = item.query || "";
                 gqlVariables.value = JSON.stringify(item.variables || {}, null, 2);
+            } else if (item.protocol === "websocket") {
+                if (item.url) {
+                    wsUrl.value = item.url;
+                    $("ws-url-setting").value = item.url;
+                }
+                wsMessage.value = item.message || "";
+                refreshTargetLabels();
             }
             showToast("Запрос восстановлен из истории.");
         }
@@ -1817,7 +1893,7 @@ per_page=20</textarea>
             restBody.value = typeof example.body === "string"
                 ? example.body
                 : JSON.stringify(example.body || {}, null, 2);
-            restHeaders.value = "{}";
+            restHeaders.value = JSON.stringify(example.headers || {}, null, 2);
             refreshTargetLabels();
         }
 
@@ -1878,6 +1954,7 @@ per_page=20</textarea>
 
         function setResponse({ status, duration, body, headers = {}, state = "success", caption = "" }) {
             lastResponseText = body;
+            lastResponseContentType = Object.entries(headers).find(([name]) => name.toLowerCase() === "content-type")?.[1] || "";
             responseStatus.textContent = status;
             responseStatus.dataset.state = state;
             $("response-time").textContent = `${duration} ms`;
@@ -1983,13 +2060,17 @@ per_page=20</textarea>
                 let body;
                 if (!["GET", "HEAD"].includes(method) && restBody.value.trim()) {
                     body = restBody.value;
-                    if (!Object.keys(headers).some((name) => name.toLowerCase() === "content-type")) {
+                    const contentTypeKey = Object.keys(headers).find((name) => name.toLowerCase() === "content-type");
+                    if (!contentTypeKey) {
                         headers["Content-Type"] = "application/json";
                     }
-                    try {
-                        JSON.parse(body);
-                    } catch (error) {
-                        throw new Error(`Body должен быть корректным JSON: ${error.message}`);
+                    const contentTypeVal = String(headers[contentTypeKey || "Content-Type"]).toLowerCase();
+                    if (contentTypeVal.includes("json")) {
+                        try {
+                            JSON.parse(body);
+                        } catch (error) {
+                            throw new Error(`Body должен быть корректным JSON: ${error.message}`);
+                        }
                     }
                 }
                 await sendHttp({
@@ -2047,6 +2128,9 @@ per_page=20</textarea>
                     parts.push(`-H ${curlQuote(`${name}: ${value}`)}`);
                 });
                 if (restBody.value.trim() && !["GET", "HEAD"].includes(method)) {
+                    if (!Object.keys(headers).some((name) => name.toLowerCase() === "content-type")) {
+                        parts.push(`-H ${curlQuote("Content-Type: application/json")}`);
+                    }
                     parts.push(`--data-raw ${curlQuote(restBody.value)}`);
                 }
                 await navigator.clipboard.writeText(parts.join(" "));
@@ -2065,12 +2149,37 @@ per_page=20</textarea>
             }
         }
 
+        function detectDownloadMeta(contentType, body) {
+            const ct = String(contentType || "").toLowerCase();
+            const trimmed = String(body || "").trim();
+            if (ct.includes("xml") || (!ct && trimmed.startsWith("<") && trimmed.includes("?>"))) {
+                return { ext: "xml", mime: "application/xml;charset=utf-8" };
+            }
+            if (ct.includes("html")) {
+                return { ext: "html", mime: "text/html;charset=utf-8" };
+            }
+            if (ct.includes("csv")) {
+                return { ext: "csv", mime: "text/csv;charset=utf-8" };
+            }
+            if (ct.includes("text/plain")) {
+                return { ext: "txt", mime: "text/plain;charset=utf-8" };
+            }
+            if (ct.includes("json")) {
+                return { ext: "json", mime: "application/json;charset=utf-8" };
+            }
+            if (trimmed.startsWith("<")) {
+                return { ext: "xml", mime: "application/xml;charset=utf-8" };
+            }
+            return { ext: "json", mime: "application/json;charset=utf-8" };
+        }
+
         function downloadResponse() {
-            const blob = new Blob([lastResponseText], { type: "application/json;charset=utf-8" });
+            const { ext, mime } = detectDownloadMeta(lastResponseContentType, lastResponseText);
+            const blob = new Blob([lastResponseText], { type: mime });
             const downloadUrl = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = downloadUrl;
-            link.download = `qa-playground-response-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+            link.download = `qa-playground-response-${new Date().toISOString().replace(/[:.]/g, "-")}.${ext}`;
             document.body.appendChild(link);
             link.click();
             link.remove();
@@ -2191,9 +2300,10 @@ per_page=20</textarea>
                 showToast(`Некорректное JSON-сообщение: ${error.message}`);
                 return;
             }
-            const message = JSON.stringify(parsed);
-            websocket.send(message);
-            logWebsocket("SEND", JSON.stringify(parsed, null, 2));
+            const prettyMessage = JSON.stringify(parsed, null, 2);
+            websocket.send(JSON.stringify(parsed));
+            logWebsocket("SEND", prettyMessage);
+            rememberRequest({ protocol: "websocket", url: wsUrl.value.trim(), message: prettyMessage }, "sent");
         }
 
         function updateRestPreview() {
@@ -2259,7 +2369,19 @@ per_page=20</textarea>
             }
             refreshTargetLabels();
         });
+        document.addEventListener("click", (event) => {
+            const settings = $("target-settings");
+            if (settings && settings.open && !settings.contains(event.target)) {
+                settings.open = false;
+            }
+        });
         document.addEventListener("keydown", (event) => {
+            const settings = $("target-settings");
+            if (event.key === "Escape" && settings && settings.open) {
+                settings.open = false;
+                settings.querySelector("summary")?.focus();
+                return;
+            }
             if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
                 event.preventDefault();
                 if (currentProtocol === "rest") sendRest();

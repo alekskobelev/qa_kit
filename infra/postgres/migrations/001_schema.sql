@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS products (
     sku         TEXT           NOT NULL UNIQUE,
     title       TEXT           NOT NULL,
     category    TEXT           NOT NULL,
-    price       NUMERIC(12, 2) NOT NULL,
+    price       NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT now()
 );
 
@@ -45,6 +45,20 @@ BEGIN
             FOREIGN KEY (customer_id) REFERENCES customers (id)
             ON DELETE SET NULL;
     END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'orders_total_amount_check'
+    ) THEN
+        ALTER TABLE orders
+            ADD CONSTRAINT orders_total_amount_check
+            CHECK (total_amount >= 0);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check'
+    ) THEN
+        ALTER TABLE orders
+            ADD CONSTRAINT orders_status_check
+            CHECK (status IN ('created', 'paid', 'shipped', 'delivered', 'cancelled'));
+    END IF;
 END $$;
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -52,13 +66,13 @@ CREATE TABLE IF NOT EXISTS order_items (
     order_id    INTEGER        NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
     product_id  INTEGER        NOT NULL REFERENCES products (id),
     quantity    INTEGER        NOT NULL CHECK (quantity > 0),
-    unit_price  NUMERIC(12, 2) NOT NULL
+    unit_price  NUMERIC(12, 2) NOT NULL CHECK (unit_price >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS payments (
     id          SERIAL PRIMARY KEY,
     order_id    INTEGER        NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
-    amount      NUMERIC(12, 2) NOT NULL,
+    amount      NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
     method      TEXT           NOT NULL,
     status      TEXT           NOT NULL,
     paid_at     TIMESTAMPTZ
@@ -74,7 +88,9 @@ CREATE TABLE IF NOT EXISTS order_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_orders_status      ON orders (status);
-CREATE INDEX IF NOT EXISTS idx_orders_created_at  ON orders (created_at);
-CREATE INDEX IF NOT EXISTS idx_order_items_order  ON order_items (order_id);
-CREATE INDEX IF NOT EXISTS idx_payments_order     ON payments (order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status          ON orders (status);
+CREATE INDEX IF NOT EXISTS idx_orders_created_at      ON orders (created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_customer_id     ON orders (customer_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order      ON order_items (order_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order         ON payments (order_id);
+CREATE INDEX IF NOT EXISTS idx_order_events_order_id  ON order_events (order_id);

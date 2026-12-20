@@ -1,31 +1,29 @@
 # API Playground
 
-Open the local interface at `http://localhost:8091/`. It provides interactive REST, GraphQL, WebSocket, and gRPC tools for the QA Kit services.
+Откройте локальный интерфейс по адресу `http://localhost:8091/`. В нём собраны интерактивные инструменты для REST, GraphQL, WebSocket и gRPC. Клик по логотипу **QA Kit** в левом верхнем углу возвращает на главную страницу портала (`http://localhost:8090/`).
 
 ## REST
 
-Choose a request from the collection or set the HTTP method and path yourself. The **Parameters**, **Headers**, and **Body** tabs let you edit query parameters, a JSON headers object, and the request body. Send with the button or `Ctrl+Enter`.
+Выберите готовый запрос из коллекции или задайте HTTP-метод и путь вручную. Вкладки **Параметры**, **Заголовки** и **Тело запроса** позволяют редактировать query-параметры, JSON-заголовки и тело запроса (по умолчанию ожидается JSON, а при явно указанном не-JSON `Content-Type`, например `text/xml` для SOAP, допускается произвольный текст). Отправка — кнопкой **Отправить** или `Ctrl+Enter`.
 
-The response panel shows the HTTP status, elapsed time, response size, body, and response headers. You can copy or download the response, copy a cURL command, cancel a long-running request, and restore recent HTTP or GraphQL requests from the local browser history.
+Панель ответа показывает HTTP-статус, время выполнения, размер, тело и заголовки ответа (в том числе заголовки пагинации `X-Total-Count` и кэширования `X-Cache`). Ответ можно скопировать, скачать, преобразовать в cURL или отменить, а недавние запросы сохраняются в истории браузера.
 
 ## GraphQL
 
-Choose a query or mutation template, edit the GraphQL document and variables, then run it. GraphQL errors are shown in the response even when the HTTP transport returns status 200.
+Выберите шаблон запроса или мутации, отредактируйте GraphQL-документ и `Variables`, затем выполните запрос. Ошибки валидации и бизнес-логики GraphQL отображаются в теле ответа (`errors`) со статусом `200 OK · GraphQL errors`, что соответствует стандарту GraphQL over HTTP.
 
 ## WebSocket
 
-Set the endpoint, connect, and send a JSON object. The message templates match the `websocket-service` actions (`echo`, `triplet_demo`, `broadcast`, `list_orders`, and `get_order`). Incoming and outgoing frames appear in the event log. Use browser developer tools and **Network** to inspect HTTP requests and WebSocket frames.
+Укажите URL (`ws://localhost:8002/ws?channel=general`), подключитесь и отправьте JSON-объект. Шаблоны соответствуют командам `websocket-service` (`echo`, `triplet_demo`, `broadcast`, `list_orders`, `get_order`). Для проверки трафика откройте **DevTools → Network**.
 
 ## gRPC
 
-The gRPC workspace embeds the local grpcui browser client at `http://localhost:8084/`. grpcui discovers `qa.OrderService` and its `GetOrder`, `CreateOrder`, and `ChangeStatus` methods through server reflection. If the embedded client does not load, use **Открыть UI** to open grpcui in a separate tab. The `.proto` contract is also linked from the gRPC workspace.
+Во вкладке gRPC встроен клиент `grpcui` (`http://localhost:8084/`), который автоматически определяет `qa.OrderService` (`GetOrder`, `CreateOrder`, `ChangeStatus`) через server reflection. Здесь же доступна ссылка на `.proto`-контракт.
 
-The service needs to be running before making calls. Start it with `docker compose up -d grpc-service grpcui`; the gRPC endpoint listens on port `50051`.
+## События и трассировка
 
-## Service events
+При создании или изменении заказа через REST, GraphQL или gRPC событие попадает в Kafka (`order_events`), обрабатывается `worker-kafka` и записывается в PostgreSQL, а трассировка видна в Jaeger (`http://localhost:16686/`).
 
-To follow an order through the system, create it through REST or GraphQL, then inspect REST-published `order_events` in Kafka UI and the stored row in PostgreSQL. The Kafka worker is asynchronous, so allow a moment for the event record to appear.
+## Настройка адресов
 
-Service URLs are configurable from **Среда запросов** and saved in this browser. The defaults use the hostname from the current page; check service CORS settings if the Playground is opened from another machine.
-
-The Playground runs in a separate container. Check it with `docker compose ps playground`; its logs are available through `docker compose logs --tail 100 playground`.
+Адреса сервисов настраиваются в меню **Среда запросов** и сохраняются в браузере (например, при переключении на API Gateway `http://localhost:8088/api`). Контейнер можно проверить командами `docker compose ps playground` и `docker compose logs --tail 100 playground`.

@@ -1,11 +1,8 @@
-import os
+from common.db import create_db_engine, get_database_url, make_session_factory
+from common.models import Base
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+database_url = get_database_url()
+engine = create_db_engine(database_url)
+SessionLocal = make_session_factory(engine)
 
-database_url = os.getenv("DATABASE_URL")
-
-engine = create_engine(database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-Base = declarative_base()
+__all__ = ["Base", "SessionLocal", "engine"]

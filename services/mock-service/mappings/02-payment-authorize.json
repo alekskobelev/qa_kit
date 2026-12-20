@@ -1,0 +1,20 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/payments/authorize"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "authorized",
+      "transaction_id": "tx-{{randomValue length=10 type='ALPHANUMERIC'}}",
+      "provider": "mock-pay",
+      "timestamp": "{{now}}"
+    },
+    "transformers": ["response-template"]
+  }
+}

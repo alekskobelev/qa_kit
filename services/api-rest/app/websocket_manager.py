@@ -17,7 +17,7 @@ class ConnectionManager:
 
     async def broadcast(self, message: str):
         dead = []
-        for websocket in self.active_connections:
+        for websocket in list(self.active_connections):
             try:
                 await websocket.send_text(message)
             except Exception:

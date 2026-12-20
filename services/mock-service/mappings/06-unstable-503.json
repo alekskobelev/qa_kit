@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/unstable"
+  },
+  "response": {
+    "status": 503,
+    "headers": {
+      "Content-Type": "application/json",
+      "Retry-After": "5"
+    },
+    "jsonBody": {
+      "error": "upstream_temporarily_unavailable",
+      "retry_after": 5
+    }
+  }
+}

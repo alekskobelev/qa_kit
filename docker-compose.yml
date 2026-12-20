@@ -1,94 +1,131 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:18
     container_name: qa_postgres
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
     environment:
-      POSTGRES_USER: qa
-      POSTGRES_PASSWORD: qa
-      POSTGRES_DB: qa_kit
+      POSTGRES_USER: ${POSTGRES_USER:-qa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qa}
+      POSTGRES_DB: ${POSTGRES_DB:-qa_kit}
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     ports:
-      - "127.0.0.1:15432:5432"
+      - "${BIND_HOST:-127.0.0.1}:15432:5432"
     volumes:
       - postgres18_data:/var/lib/postgresql
       - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U qa -d qa_kit"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-qa} -d $${POSTGRES_DB:-qa_kit}"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  sentry:
-    image: getsentry/sentry:23.12.0
-    container_name: qa_sentry
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-your-secret-key-change-me-in-production}
-      SENTRY_POSTGRES_HOST: postgres
-      SENTRY_POSTGRES_PORT: 5432
-      SENTRY_POSTGRES_USER: qa
-      SENTRY_POSTGRES_PASSWORD: qa
-      SENTRY_POSTGRES_DB: qa_kit
-      SENTRY_REDIS_HOST: redis
-      SENTRY_REDIS_PORT: 6379
-      SENTRY_ENVIRONMENT: local
-    ports:
-      - "127.0.0.1:9999:9000"
-    volumes:
-      - sentry_data:/var/lib/sentry/files
-    command: sentry run web
-    restart: unless-stopped
-
-  sentry-worker:
-    image: getsentry/sentry:23.12.0
-    container_name: qa_sentry_worker
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-your-secret-key-change-me-in-production}
-      SENTRY_POSTGRES_HOST: postgres
-      SENTRY_POSTGRES_PORT: 5432
-      SENTRY_POSTGRES_USER: qa
-      SENTRY_POSTGRES_PASSWORD: qa
-      SENTRY_POSTGRES_DB: qa_kit
-      SENTRY_REDIS_HOST: redis
-      SENTRY_REDIS_PORT: 6379
-      SENTRY_ENVIRONMENT: local
-    volumes:
-      - sentry_data:/var/lib/sentry/files
-    command: sentry run worker -c 1
-    restart: unless-stopped
-
   redis:
     image: redis:7-alpine
     container_name: qa_redis
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis_data:/data
     ports:
-      - "127.0.0.1:6379:6379"
+      - "${BIND_HOST:-127.0.0.1}:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: qa_redis_ui
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:8089:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e 'require(\"http\").get(\"http://127.0.0.1:8081/\", r => process.exit(r.statusCode < 500 ? 0 : 1)).on(\"error\", () => process.exit(1))'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  sentry:
+    build: ./services/sentry-mock
+    container_name: qa_sentry
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:9999:9999"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:9999/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   metabase-db-setup:
     image: postgres:18
     container_name: qa_metabase_db_setup
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
     profiles:
       - analytics
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      PGPASSWORD: qa
-      POSTGRES_USER: qa
-      POSTGRES_DB: qa_kit
+      PGPASSWORD: ${POSTGRES_PASSWORD:-qa}
+      POSTGRES_USER: ${POSTGRES_USER:-qa}
+      POSTGRES_DB: ${POSTGRES_DB:-qa_kit}
       METABASE_DB_PASSWORD: ${METABASE_DB_PASSWORD:-metabase_readonly}
     volumes:
       - ./infra/postgres/metabase-reader.sql:/metabase-reader.sql:ro
@@ -101,6 +138,16 @@ services:
   metabase:
     image: metabase/metabase:v0.65.7
     container_name: qa_metabase
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
     profiles:
       - analytics
     depends_on:
@@ -108,34 +155,27 @@ services:
         condition: service_completed_successfully
     environment:
       MB_DB_FILE: /metabase.db/metabase.db
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70.0"
     ports:
-      - "127.0.0.1:3001:3000"
+      - "${BIND_HOST:-127.0.0.1}:3001:3000"
     volumes:
       - metabase_data:/metabase.db
-
-  postgres16-migration:
-    image: postgres:16
-    container_name: qa_postgres16_migration
-    profiles:
-      - pg16-migration
-    environment:
-      POSTGRES_USER: qa
-      POSTGRES_PASSWORD: qa
-      POSTGRES_DB: qa_kit
-    ports:
-      - "127.0.0.1:15433:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U qa -d qa_kit"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
 
   kafka:
     image: redpandadata/redpanda:v24.1.9
     container_name: qa_kafka
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
     command:
       - redpanda
       - start
@@ -148,31 +188,107 @@ services:
       - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
       - --advertise-kafka-addr=internal://kafka:9092,external://localhost:9092
     ports:
-      - "9092:19092"
-      - "9644:9644"
+      - "${BIND_HOST:-127.0.0.1}:9092:19092"
+      - "${BIND_HOST:-127.0.0.1}:9644:9644"
     healthcheck:
       test: ["CMD-SHELL", "rpk cluster health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
       retries: 20
 
-  api-rest:
-    build: ./services/api-rest
-    container_name: qa_api_rest
+  kafka-init:
+    image: redpandadata/redpanda:v24.1.9
+    container_name: qa_kafka_init
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
+    depends_on:
+      kafka:
+        condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDER_TOPIC: order_events
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      KAFKA_WS_TOPIC: ws_events
+      KAFKA_DLQ_TOPIC: order_events_dlq
+    volumes:
+      - ./infra/kafka/init-topics.sh:/init-topics.sh:ro
+    entrypoint: ["/bin/sh", "/init-topics.sh"]
+    restart: "no"
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: qa_jaeger
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
+      - observability_net
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    volumes:
+      - ./infra/jaeger/sampling.json:/etc/jaeger/sampling.json:ro
+    command: ["--sampling.strategies-file=/etc/jaeger/sampling.json"]
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:16686:16686"
+      - "${BIND_HOST:-127.0.0.1}:4317:4317"
+      - "${BIND_HOST:-127.0.0.1}:4318:4318"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:14269/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  api-rest:
+    build:
+      context: .
+      dockerfile: services/api-rest/Dockerfile
+    container_name: qa_api_rest
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
+      REDIS_URL: redis://redis:6379/0
+      MOCK_SERVICE_URL: http://mock-service:8080
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_ORDER_TOPIC: order_events
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
       RESET_ORDERS_ON_START: "false"
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     ports:
-      - "8000:8000"
+      - "${BIND_HOST:-127.0.0.1}:8000:8000"
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\", timeout=3).read()'"]
       interval: 10s
@@ -180,55 +296,135 @@ services:
       retries: 20
 
   worker-kafka:
-    build: ./services/worker-kafka
+    build:
+      context: .
+      dockerfile: services/worker-kafka/Dockerfile
     container_name: qa_worker_kafka
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDER_TOPIC: order_events
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      KAFKA_DLQ_TOPIC: order_events_dlq
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8010/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   portal:
     build:
       context: .
       dockerfile: frontends/portal/Dockerfile
     container_name: qa_portal
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
     depends_on:
-      - api-rest
+      api-rest:
+        condition: service_healthy
     ports:
-      - "8090:80"
+      - "${BIND_HOST:-127.0.0.1}:8090:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   kafka-ui:
+    # TODO: migrate to kafbat/kafka-ui once cached for offline runs.
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: qa_kafka_ui
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
     ports:
-      - "8081:8080"
+      - "${BIND_HOST:-127.0.0.1}:8081:8080"
     environment:
       - KAFKA_CLUSTERS_0_NAME=qa-cluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+      - JAVA_OPTS=-XX:MaxRAMPercentage=70.0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null 2>&1 || wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
 
   grpc-service:
-    build: ./services/grpc-service
+    build:
+      context: .
+      dockerfile: services/grpc-service/Dockerfile
     container_name: qa_grpc
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_ORDER_TOPIC: order_events
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       PYTHONPATH: /app/app
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
-      - "50051:50051"
+      - "${BIND_HOST:-127.0.0.1}:50051:50051"
     command: python -m app.server
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import socket; s=socket.create_connection((\"localhost\",50051),3); s.close()'"]
@@ -239,27 +435,79 @@ services:
   grpcui:
     image: fullstorydev/grpcui:v1.5.2
     container_name: qa_grpcui
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
     depends_on:
       grpc-service:
         condition: service_healthy
     command: ["-plaintext", "grpc-service:50051"]
     ports:
-      - "8084:8080"
+      - "${BIND_HOST:-127.0.0.1}:8084:8080"
+    # fullstorydev/grpcui is a distroless image without /bin/sh or wget; probed via HTTP in smoke tests.
 
   soap-service:
-    build: ./services/soap-service
+    build:
+      context: .
+      dockerfile: services/soap-service/Dockerfile
     container_name: qa_soap
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
-      - "8082:8080"
+      - "${BIND_HOST:-127.0.0.1}:8082:8080"
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8080/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  mock-service:
+    build: ./services/mock-service
+    container_name: qa_mock
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - backend_net
+    environment:
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70.0"
+    volumes:
+      - ./services/mock-service/mappings:/home/wiremock/mappings:ro
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:8085:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/__admin/health >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -267,43 +515,134 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.22
     container_name: qa_elasticsearch
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - observability_net
     environment:
-      - discovery.type=single-node
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
-      - xpack.security.enabled=false
     ports:
-      - "9200:9200"
+      - "${BIND_HOST:-127.0.0.1}:9200:9200"
     volumes:
+      - ./infra/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
       - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
 
   kibana:
     image: docker.elastic.co/kibana/kibana:7.17.22
     container_name: qa_kibana
+    restart: unless-stopped
+    mem_limit: 1024m
+    cpus: 1.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - observability_net
     depends_on:
-      - elasticsearch
+      elasticsearch:
+        condition: service_healthy
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      NODE_OPTIONS: "--max-old-space-size=768"
     ports:
-      - "5601:5601"
+      - "${BIND_HOST:-127.0.0.1}:5601:5601"
+    volumes:
+      - ./infra/kibana/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/share/kibana/node/bin/node -e \"const http=require('http');http.get('http://127.0.0.1:5601/api/status',r=>{let b='';r.on('data',c=>b+=c);r.on('end',()=>{try{const s=JSON.parse(b)?.status?.overall?.state;process.exit(r.statusCode===200&&(s==='green'||s==='yellow')?0:1)}catch{process.exit(1)}})}).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  kibana-init:
+    image: python:3.12-slim
+    container_name: qa_kibana_init
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - observability_net
+    depends_on:
+      kibana:
+        condition: service_healthy
+    environment:
+      KIBANA_URL: http://kibana:5601
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    volumes:
+      - ./infra/kibana/init-kibana.py:/init-kibana.py:ro
+    command: ["python3", "/init-kibana.py"]
+    restart: "no"
 
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: qa_prometheus
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - observability_net
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.size=2GB
+      - --storage.tsdb.retention.time=7d
     volumes:
-      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
     ports:
-      - "9090:9090"
+      - "${BIND_HOST:-127.0.0.1}:9090:9090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9090/-/healthy >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
 
   grafana:
     image: grafana/grafana:13.3.2
     container_name: qa_grafana
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - observability_net
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_healthy
     ports:
-      - "3000:3000"
+      - "${BIND_HOST:-127.0.0.1}:3000:3000"
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -312,48 +651,127 @@ services:
       - grafana_data:/var/lib/grafana
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
     container_name: qa_node_exporter
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - observability_net
     ports:
-      - "127.0.0.1:9101:9100"
+      - "${BIND_HOST:-127.0.0.1}:9101:9100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9100/metrics >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
 
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.61.1
     container_name: qa_cadvisor
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - observability_net
+    command:
+      - --disable_metrics=percpu,sched,tcp,udp,disk,diskIO,hugetlb,referenced_memory,cpu_topology,resctrl
+      - --housekeeping_interval=15s
     ports:
-      - "8083:8080"
+      - "${BIND_HOST:-127.0.0.1}:8083:8080"
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
 
   filebeat:
     image: docker.elastic.co/beats/filebeat:7.17.22
     container_name: qa_filebeat
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH
+    logging: *default-logging
+    networks:
+      - observability_net
     user: root
     command: [ "--strict.perms=false" ]
     depends_on:
-      - elasticsearch
+      elasticsearch:
+        condition: service_healthy
+      kibana:
+        condition: service_healthy
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./infra/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - filebeat_data:/usr/share/filebeat/data
 
   graphql-api:
-    build: ./services/graphql-api
+    build:
+      context: .
+      dockerfile: services/graphql-api/Dockerfile
     container_name: qa_graphql
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_ORDER_TOPIC: order_events
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
-      - "8001:8000"
+      - "${BIND_HOST:-127.0.0.1}:8001:8000"
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\", timeout=3).read()'"]
       interval: 10s
@@ -363,39 +781,148 @@ services:
   playground:
     build: ./frontends/playground
     container_name: qa_playground
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
     depends_on:
-      - api-rest
-      - graphql-api
+      api-rest:
+        condition: service_healthy
+      graphql-api:
+        condition: service_healthy
     ports:
-      - "8091:80"
+      - "${BIND_HOST:-127.0.0.1}:8091:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   websocket-service:
-    build: ./services/websocket-service
+    build:
+      context: .
+      dockerfile: services/websocket-service/Dockerfile
     container_name: qa_websocket
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - backend_net
+      - observability_net
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql+psycopg2://qa:qa@postgres:5432/qa_kit
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-qa}:${POSTGRES_PASSWORD:-qa}@postgres:5432/${POSTGRES_DB:-qa_kit}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_WS_TOPIC: ws_events
       WS_DEFAULT_CHANNEL: general
-      SENTRY_DSN: ${SENTRY_DSN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      SENTRY_DSN: ${SENTRY_DSN-http://qa@sentry:9999/1}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
-      - "8002:8002"
+      - "${BIND_HOST:-127.0.0.1}:8002:8002"
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8002/health\", timeout=3).read()'"]
       interval: 10s
       timeout: 5s
       retries: 20
 
+  jmeter:
+    build: ./services/jmeter
+    container_name: qa_jmeter
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
+    depends_on:
+      api-rest:
+        condition: service_healthy
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:8086:8086"
+    volumes:
+      - jmeter_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8086/health\", timeout=3).read()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  gateway:
+    build: ./services/gateway
+    container_name: qa_gateway
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - frontend_net
+      - backend_net
+    depends_on:
+      api-rest:
+        condition: service_healthy
+      graphql-api:
+        condition: service_healthy
+      websocket-service:
+        condition: service_healthy
+      soap-service:
+        condition: service_healthy
+      mock-service:
+        condition: service_healthy
+      jmeter:
+        condition: service_healthy
+      portal:
+        condition: service_healthy
+      playground:
+        condition: service_healthy
+      grpcui:
+        condition: service_started
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:8088:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
 volumes:
-  postgres_data:
   postgres18_data:
+  redis_data:
   es_data:
+  filebeat_data:
   grafana_data:
   metabase_data:
-  sentry_data:
+  jmeter_data:
+  prometheus_data:
+  redpanda_data:
+
+networks:
+  frontend_net:
+  backend_net:
+  observability_net:

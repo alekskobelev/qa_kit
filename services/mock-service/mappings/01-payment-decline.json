@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/payments/authorize",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$[?(@.card_last4 == '0000')]"
+      }
+    ]
+  },
+  "response": {
+    "status": 402,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "declined",
+      "reason": "insufficient_funds",
+      "provider": "mock-pay"
+    }
+  }
+}

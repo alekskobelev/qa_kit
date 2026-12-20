@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#102c3b" />
+  <circle cx="50" cy="14" r="6" fill="#f0bf62" />
+  <text x="30" y="42" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="27" font-weight="800" letter-spacing="-2" fill="#b7ead7">QA</text>
+</svg>

@@ -1,11 +1,5 @@
-import os
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from common.db import create_db_engine, get_database_url, make_session_factory
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not set for websocket-service")
-
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+DATABASE_URL = get_database_url()
+engine = create_db_engine(DATABASE_URL)
+SessionLocal = make_session_factory(engine)

@@ -4,12 +4,13 @@
 
 ## Топики
 
-В проекте используются два топика с разными источниками событий:
+В проекте используются основные топики, создаваемые автоматически скриптом `init-topics.sh`:
 
 | Топик | Источник | Обработка |
 |---|---|---|
-| `order_events` | REST API и legacy WebSocket на `8000/ws/orders` | `worker-kafka` сохраняет события в таблицу PostgreSQL `order_events` |
+| `order_events` | REST API, legacy WS (`8000/ws/orders`), GraphQL API и gRPC Service | `worker-kafka` идемпотентно сохраняет события в таблицу PostgreSQL `order_events` |
 | `ws_events` | Отдельный WebSocket service на `8002` | Публикация событий WebSocket; отдельный consumer в Compose не настроен |
+| `order_events_dlq` | `worker-kafka` при исчерпании ретраев | Активный DLQ-топик: после `WORKER_MAX_RETRIES=3` неудачных попыток обработки poison-pill сообщения отправляются сюда без падения воркера |
 
 Не путайте WebSocket endpoints: сервис на `8000` обрабатывает команды заказов, сервис на `8002` — каналы, broadcast и учебный JSON-протокол.
 
@@ -46,7 +47,11 @@ Legacy WebSocket `ws://localhost:8000/ws/orders` также поддержива
 
 ## Посмотреть сообщения
 
-В Kafka UI откройте нужный топик и его сообщения. Для CLI:
+В Kafka UI откройте нужный топик (`order_events` или `ws_events`) и его сообщения.
+
+> **Важно:** внутренний служебный топик `__consumer_offsets` хранит бинарные метаданные протокола Kafka и смещения consumer group (`qa_worker`), поэтому в режиме `Fallback` в нём отображаются управляющие символы — это нормальное поведение Kafka, а не ошибка кодировки.
+
+Для CLI:
 
 ```powershell
 docker exec -it qa_kafka rpk topic list

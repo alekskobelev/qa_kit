@@ -1,0 +1,5 @@
+cluster.name: qa-kit-logs
+node.name: qa-es-node-1
+network.host: 0.0.0.0
+discovery.type: single-node
+xpack.security.enabled: false

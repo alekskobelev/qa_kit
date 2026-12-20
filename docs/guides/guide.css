@@ -3,7 +3,7 @@
     --page: #f3f5f2;
     --surface: #ffffff;
     --ink: #172b32;
-    --muted: #64757a;
+    --muted: #4c5e63;
     --line: #dce5e1;
     --forest: #176957;
     --forest-dark: #102c3b;
@@ -14,6 +14,16 @@
 
 * {
     box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 86px;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(231, 122, 91, 0.65);
+    outline-offset: 2px;
 }
 
 body {
@@ -167,6 +177,91 @@ a:hover {
     overflow-wrap: normal;
 }
 
+.heading-anchor {
+    margin-left: 8px;
+    color: #5a7069;
+    font-size: 0.78em;
+    font-weight: 600;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 140ms ease, color 140ms ease;
+}
+
+.guide-content h2:hover .heading-anchor,
+.guide-content h3:hover .heading-anchor,
+.heading-anchor:focus-visible {
+    opacity: 1;
+}
+
+.heading-anchor:hover {
+    color: var(--forest);
+}
+
+.guide-toc {
+    margin: 0 0 28px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #f7faf8;
+}
+
+.guide-toc-title {
+    margin: 0 0 8px !important;
+    color: var(--forest-dark);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.guide-toc-list {
+    margin: 0 !important;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+    font-size: 13.5px;
+}
+
+.guide-toc-list li.toc-h3 {
+    margin-left: 14px;
+    font-size: 12.5px;
+}
+
+.code-block {
+    position: relative;
+    margin: 16px 0 22px;
+}
+
+.code-block pre {
+    margin: 0;
+    padding-top: 38px;
+}
+
+.code-copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    padding: 4px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2eee8;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+}
+
+.code-copy-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.code-copy-btn.copied {
+    border-color: #86efac;
+    color: #bbf7d0;
+}
+
 .guide-content table {
     width: 100%;
     margin: 18px 0 24px;
@@ -254,5 +349,12 @@ a:hover {
         display: block;
         overflow-x: auto;
         white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }

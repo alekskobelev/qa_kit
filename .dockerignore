@@ -2,6 +2,17 @@
 .env
 .env.*
 !.env.example
+backups/
+*.dump
+tests/
+infra/
+.github/
+.gitattributes
+.gitignore
+docker-compose.yml
+*.log
+*.pem
+*.key
 **/__pycache__/
 **/.venv/
 **/venv/

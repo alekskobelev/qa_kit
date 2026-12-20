@@ -1,0 +1,18 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/risk/check"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "risk_level": "low",
+      "score": 12,
+      "approved": true
+    }
+  }
+}

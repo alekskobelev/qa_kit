@@ -3,6 +3,14 @@
     const status = document.getElementById("guide-status");
     const sourcePath = document.body.dataset.source;
 
+    if (document.head && !document.head.querySelector('link[rel="icon"]')) {
+        const icon = document.createElement("link");
+        icon.rel = "icon";
+        icon.type = "image/svg+xml";
+        icon.href = "/favicon.svg";
+        document.head.appendChild(icon);
+    }
+
     function escapeHtml(value) {
         return value.replace(/[&<>"']/g, (character) => ({
             "&": "&amp;",
@@ -28,7 +36,7 @@
         }
     }
 
-    function formatInline(value) {
+    function formatInline(value, allowAutoLink = true) {
         const fragments = [];
         const stash = (html) => {
             const marker = `\u0000${fragments.length}\u0000`;
@@ -43,20 +51,26 @@
             if (!href) {
                 return label;
             }
-            return stash(`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${formatInline(label)}</a>`);
+            const parsed = new URL(href, window.location.href);
+            const isExternal = parsed.origin !== window.location.origin;
+            const targetAttr = isExternal ? ` target="_blank" rel="noopener noreferrer"` : "";
+            return stash(`<a href="${escapeHtml(href)}"${targetAttr}>${formatInline(label, false)}</a>`);
         });
 
         text = escapeHtml(text)
             .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-            .replace(/\*(.+?)\*/g, "<em>$1</em>")
-            .replace(/https?:\/\/[^\s<>"']+/g, (rawUrl) => {
+            .replace(/\*(.+?)\*/g, "<em>$1</em>");
+
+        if (allowAutoLink) {
+            text = text.replace(/https?:\/\/[^\s<>"']+/g, (rawUrl) => {
                 const trailing = rawUrl.match(/[.,;:!?]+$/)?.[0] || "";
-                const value = rawUrl.slice(0, rawUrl.length - trailing.length);
-                const href = safeHref(value);
+                const bare = rawUrl.slice(0, rawUrl.length - trailing.length);
+                const href = safeHref(bare);
                 return href
-                    ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${value}</a>${trailing}`
+                    ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${bare}</a>${trailing}`
                     : rawUrl;
             });
+        }
 
         return text.replace(/\u0000(\d+)\u0000/g, (_, index) => fragments[Number(index)]);
     }
@@ -68,6 +82,46 @@
     function isTableDelimiter(line) {
         const cells = splitTableRow(line);
         return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+    }
+
+    function parseListItem(line) {
+        const match = line.match(/^([ \t]*)([-*+]|\d+[.)])\s+(.+)$/);
+        if (!match) {
+            return null;
+        }
+        const indent = match[1].replace(/\t/g, "  ").length;
+        return {
+            indent,
+            ordered: /^\d/.test(match[2]),
+            text: match[3]
+        };
+    }
+
+    function renderList(lines, startIndex, baseIndent, ordered) {
+        const tag = ordered ? "ol" : "ul";
+        const items = [];
+        let index = startIndex;
+
+        while (index < lines.length) {
+            const item = parseListItem(lines[index]);
+            if (!item || item.indent < baseIndent || (item.indent === baseIndent && item.ordered !== ordered)) {
+                break;
+            }
+            if (item.indent > baseIndent) {
+                const nested = renderList(lines, index, item.indent, item.ordered);
+                if (items.length > 0) {
+                    items[items.length - 1] = items[items.length - 1].replace(/<\/li>$/, `${nested.html}</li>`);
+                } else {
+                    items.push(`<li>${nested.html}</li>`);
+                }
+                index = nested.nextIndex;
+                continue;
+            }
+            items.push(`<li>${formatInline(item.text)}</li>`);
+            index += 1;
+        }
+
+        return { html: `<${tag}>${items.join("")}</${tag}>`, nextIndex: index };
     }
 
     function renderBlocks(lines) {
@@ -136,20 +190,11 @@
                 continue;
             }
 
-            const listItem = trimmed.match(/^([-*+]|\d+[.)])\s+(.+)$/);
+            const listItem = parseListItem(line);
             if (listItem) {
-                const ordered = /^\d/.test(listItem[1]);
-                const tag = ordered ? "ol" : "ul";
-                const items = [];
-                while (index < lines.length) {
-                    const match = lines[index].trim().match(/^([-*+]|\d+[.)])\s+(.+)$/);
-                    if (!match || /^\d/.test(match[1]) !== ordered) {
-                        break;
-                    }
-                    items.push(`<li>${formatInline(match[2])}</li>`);
-                    index += 1;
-                }
-                output.push(`<${tag}>${items.join("")}</${tag}>`);
+                const rendered = renderList(lines, index, listItem.indent, listItem.ordered);
+                output.push(rendered.html);
+                index = rendered.nextIndex;
                 continue;
             }
 
@@ -171,6 +216,102 @@
         return output.join("\n");
     }
 
+    const TRANSLIT = {
+        а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i",
+        й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t",
+        у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y",
+        ь: "", э: "e", ю: "yu", я: "ya"
+    };
+
+    function slugify(text, used) {
+        const mapped = String(text || "").toLowerCase().split("").map((ch) => TRANSLIT[ch] ?? ch).join("");
+        const base = mapped.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+        let candidate = base;
+        let idx = 2;
+        while (used.has(candidate)) {
+            candidate = `${base}-${idx}`;
+            idx += 1;
+        }
+        used.add(candidate);
+        return candidate;
+    }
+
+    function enhanceHeadingsAndToc() {
+        const headings = [...article.querySelectorAll("h2, h3")];
+        const used = new Set();
+        const entries = [];
+
+        for (const h of headings) {
+            const label = h.textContent.trim();
+            if (!label) continue;
+            const id = slugify(label, used);
+            h.id = id;
+            const anchor = document.createElement("a");
+            anchor.className = "heading-anchor";
+            anchor.href = `#${id}`;
+            anchor.setAttribute("aria-label", `Ссылка на раздел: ${label}`);
+            anchor.textContent = "#";
+            h.appendChild(anchor);
+            entries.push({ id, label, level: h.tagName.toLowerCase() });
+        }
+
+        if (entries.length >= 2) {
+            const nav = document.createElement("nav");
+            nav.className = "guide-toc";
+            nav.setAttribute("aria-label", "Содержание");
+            const heading = document.createElement("p");
+            heading.className = "guide-toc-title";
+            heading.textContent = "Содержание";
+            const list = document.createElement("ul");
+            list.className = "guide-toc-list";
+            for (const entry of entries) {
+                const li = document.createElement("li");
+                li.className = `toc-${entry.level}`;
+                const a = document.createElement("a");
+                a.href = `#${entry.id}`;
+                a.textContent = entry.label;
+                li.appendChild(a);
+                list.appendChild(li);
+            }
+            nav.append(heading, list);
+            const h1 = article.querySelector("h1");
+            if (h1 && h1.nextSibling) {
+                article.insertBefore(nav, h1.nextSibling);
+            } else {
+                article.prepend(nav);
+            }
+        }
+    }
+
+    function enhanceCodeBlocks() {
+        for (const pre of [...article.querySelectorAll("pre")]) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "code-block";
+            pre.parentNode.insertBefore(wrapper, pre);
+            wrapper.appendChild(pre);
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "code-copy-btn";
+            btn.textContent = "Копировать";
+            btn.addEventListener("click", async () => {
+                const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+                try {
+                    await navigator.clipboard.writeText(code);
+                    btn.textContent = "Скопировано ✓";
+                    btn.classList.add("copied");
+                } catch {
+                    btn.textContent = "Ошибка";
+                }
+                setTimeout(() => {
+                    btn.textContent = "Копировать";
+                    btn.classList.remove("copied");
+                }, 1500);
+            });
+            wrapper.appendChild(btn);
+        }
+    }
+
     async function loadGuide() {
         if (!article || !status || !sourcePath) {
             throw new Error("На странице не настроен источник руководства.");
@@ -186,7 +327,16 @@
         if (title) {
             document.title = `${title.textContent} — QA Kit`;
         }
+        enhanceHeadingsAndToc();
+        enhanceCodeBlocks();
         status.hidden = true;
+
+        if (window.location.hash) {
+            const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+            if (target) {
+                target.scrollIntoView();
+            }
+        }
     }
 
     loadGuide().catch((error) => {

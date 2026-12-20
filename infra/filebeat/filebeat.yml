@@ -6,6 +6,15 @@ filebeat.inputs:
     processors:
       - add_docker_metadata: ~
 
+setup.template.settings:
+  index.number_of_shards: 1
+  index.number_of_replicas: 0
+
+setup.template.overwrite: true
+
+setup.ilm.enabled: true
+setup.ilm.policy_name: "filebeat"
+
 output.elasticsearch:
   hosts: ["elasticsearch:9200"]
 

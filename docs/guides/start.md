@@ -1,6 +1,6 @@
 # Руководство по запуску стенда QA Kit
 
-Это руководство описывает требования, запуск стенда, подключение к PostgreSQL и безопасный перенос данных с PostgreSQL 16 на PostgreSQL 18.
+Это руководство описывает требования, запуск стенда и подключение к PostgreSQL 18.
 
 ---
 
@@ -13,7 +13,7 @@
 3. Docker Desktop (Windows/macOS) либо Docker Engine с Docker Compose plugin (Linux).
 4. Интернет при первом запуске для загрузки образов.
 
-Сервисы запускаются в контейнерах. Установленный на компьютере Python не требуется; Python-сервисы используют runtime 3.12 внутри Docker. Для SOAP используется Spyne 2.14.0; перед её импортом приложение регистрирует недостающие `six.moves`-совместимые модули из стандартной библиотеки.
+Сервисы запускаются в контейнерах. Установленный на компьютере Python не требуется; Python-сервисы используют runtime 3.12 внутри Docker (особенности реализации SOAP см. в [руководстве по SOAP API](soap.md)).
 
 ---
 
@@ -73,11 +73,9 @@ cd qa_kit
 
 Все команды выполняются **в корне проекта**.
 
-Sentry для локального запуска необязателен. Чтобы отправлять исключения и логи уровня `ERROR` Python-сервисов в существующий проект Sentry, скопируйте `.env.example` в `.env` и задайте `SENTRY_DSN`. При пустом DSN отправка отключена, о чём сервисы предупреждают при запуске. Сам сервер Sentry в Compose не запускается. После изменения DSN пересоздайте Python-сервисы по команде из [руководства по фронтендам](/frontends/README.html). Не добавляйте DSN в Git и не записывайте в логи секреты или персональные данные.
+Локальный Sentry-совместимый приёмник ошибок (`services/sentry-mock`, порт `9999`, DSN по умолчанию `http://qa@sentry:9999/1`) запускается вместе со стендом, если переменная `SENTRY_DSN` не переопределена. Если скопировать `.env.example` в `.env` и оставить `SENTRY_DSN=` пустым, отправка в Sentry отключается полностью (сервисы предупредят об этом при старте); чтобы отправлять события во внешний проект, укажите туда реальный DSN. После изменения `.env` (включая `SENTRY_DSN` или `BIND_HOST`, который по умолчанию равен `127.0.0.1` для админ-/инфра-портов) пересоберите или пересоздайте затронутые сервисы командой `docker compose up -d --build` (подробнее в [README фронтендов](../../frontends/README.md)). Не добавляйте секретные DSN в Git и не записывайте в логи персональные данные.
 
 ### 4.1. Запуск всех сервисов
-
-Для существующего стенда на PostgreSQL 16 сначала выполните процедуру обновления в разделе 4.3. Она сохраняет старый том и переносит данные в отдельный том PostgreSQL 18.
 
 ```
 docker compose up -d --build
@@ -103,54 +101,6 @@ CTRL + C
 ```
 docker compose down
 ```
-
-### 4.3. Обновление PostgreSQL 16 → 18
-
-Для нового запуска используется PostgreSQL 18. У PostgreSQL 18 изменился каталог данных, поэтому старый том нельзя подключать как новый кластер. Существующий том `postgres_data` сохраняется как источник для миграции, новый кластер использует `postgres18_data`.
-
-Если у вас уже есть данные в PostgreSQL 16, выполните миграцию из корня проекта в PowerShell. Команды не удаляют старый том:
-
-```powershell
-# Остановить контейнеры, но не удалять тома
-docker compose down
-
-# Запустить старый кластер из существующего тома на порту 15433
-docker compose --profile pg16-migration up -d postgres16-migration
-docker compose up -d postgres
-
-# Дождаться healthy для обоих кластеров
-docker compose --profile pg16-migration ps
-docker compose ps postgres
-
-# Подготовить каталог резервных копий
-New-Item -ItemType Directory -Force .\backups
-
-# Сохранить резервную копию в custom формате
-cmd /c "docker compose --profile pg16-migration exec -T postgres16-migration pg_dump -U qa -d qa_kit -Fc > backups\qa_kit-pg16.dump"
-
-# Перенести данные в новый кластер PostgreSQL 18.
-# --clean применяется только к новой базе qa_kit в postgres18.
-cmd /c "docker compose exec -T postgres pg_restore -U qa -d qa_kit --clean --if-exists --no-owner --no-acl < backups\qa_kit-pg16.dump"
-
-# Проверить версию и количество заказов
-docker compose exec -T postgres psql -U qa -d qa_kit -c "SELECT version();"
-docker compose exec -T postgres psql -U qa -d qa_kit -c "SELECT count(*) AS orders_count FROM orders;"
-```
-
-Сверьте число заказов и другие нужные данные со старым кластером:
-
-```powershell
-docker compose --profile pg16-migration exec -T postgres16-migration psql -U qa -d qa_kit -c "SELECT count(*) AS orders_count FROM orders;"
-```
-
-После успешной проверки удалите только контейнеры, сохранив оба тома, и запустите весь стенд:
-
-```powershell
-docker compose --profile pg16-migration down
-docker compose up -d --build
-```
-
-Не удаляйте `postgres_data` и файл `backups\qa_kit-pg16.dump`, пока не подтвердите, что мигрированные данные в PostgreSQL 18 полны. Чтобы подключить DBeaver к новому кластеру, используйте `127.0.0.1:15432`; старый кластер во время переноса доступен на `127.0.0.1:15433`.
 
 ---
 
@@ -185,9 +135,10 @@ docker ps
 
 ### 6.2. Логи конкретного сервиса
 
-Например, REST API:
+Например, REST API (имя контейнера `qa_api_rest`, имя сервиса Compose `api-rest`):
 
 ```
+docker compose logs --tail 100 api-rest
 docker logs qa_api_rest --tail 100
 ```
 
@@ -209,16 +160,17 @@ docker compose down
 docker compose down -v
 ```
 
-> Это удалит тома `postgres_data` и `postgres18_data`. Все данные обеих версий будут потеряны.
+> Это удалит том `postgres18_data`. Все данные базы будут потеряны.
 
 ---
 
 ## 7. Точки входа после запуска
 
-### 7.1. Портал проекта (главный экран)
+### 7.1. Портал проекта и тренажёр заказов
 
 ```
 http://localhost:8090
+http://localhost:8090/trainer.html
 ```
 
 ### 7.2. Песочница (Playground)
@@ -227,7 +179,7 @@ http://localhost:8090
 http://localhost:8091
 ```
 
-Используется для перехвата трафика (DevTools, Fiddler). Поддерживает REST, WebSocket и GraphQL.
+Используется для интерактивных запросов и перехвата трафика (DevTools, Fiddler). Поддерживает REST, GraphQL, gRPC и WebSocket.
 
 ---
 
@@ -246,8 +198,6 @@ https://dbeaver.io/download/
 * Database: `qa_kit`
 * User: `qa`
 * Password: `qa`
-
-Для временного подключения к старой базе PostgreSQL 16 во время миграции используйте порт `15433`. Не переключайте приложения на него для обычной работы: основной кластер проекта — PostgreSQL 18.
 
 ### 8.2. HTTP‑клиенты
 

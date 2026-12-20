@@ -1,28 +1,50 @@
-from typing import Optional, List
+import os
+import uuid
+from typing import List, Optional
 
-import strawberry
+from opentelemetry.trace import SpanKind
 from sqlalchemy.orm import Session
+import strawberry
 
-from .db import SessionLocal, Base, engine
+from common.db import init_db as common_init_db
+from common.lifecycle import (
+    ALLOWED_TRANSITIONS,
+    STATUS_CREATED,
+    invalidate_order_cache,
+)
+
+from .db import Base, SessionLocal, engine
+from .kafka_client import publish_order_event
 from .models import Order
+from .tracing import get_tracer, inject_traceparent
 
-STATUS_CREATED = "created"
-STATUS_PAID = "paid"
-STATUS_SHIPPED = "shipped"
-STATUS_DELIVERED = "delivered"
-STATUS_CANCELLED = "cancelled"
+DEFAULT_REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+tracer = get_tracer("graphql-api")
 
-ALLOWED_TRANSITIONS = {
-    STATUS_CREATED: {STATUS_PAID, STATUS_CANCELLED},
-    STATUS_PAID: {STATUS_SHIPPED, STATUS_CANCELLED},
-    STATUS_SHIPPED: {STATUS_DELIVERED},
-    STATUS_DELIVERED: set(),
-    STATUS_CANCELLED: set(),
-}
+
+def init_db() -> None:
+    common_init_db(engine, base=Base)
 
 
 def get_session() -> Session:
     return SessionLocal()
+
+
+def _emit_order_event(event_type: str, order: Order) -> None:
+    payload = {
+        "event_id": str(uuid.uuid4()),
+        "type": event_type,
+        "order_id": order.id,
+        "customer": order.customer,
+        "status": order.status,
+    }
+    with tracer.start_as_current_span(
+        f"kafka.publish.{event_type}",
+        kind=SpanKind.PRODUCER,
+        attributes={"order.id": order.id, "order.status": order.status},
+    ):
+        inject_traceparent(payload)
+        publish_order_event(payload)
 
 
 @strawberry.type
@@ -42,7 +64,7 @@ class Query:
         try:
             items = (
                 session.query(Order)
-                .order_by(Order.id)
+                .order_by(Order.id.desc())
                 .offset((page - 1) * per_page)
                 .limit(per_page)
                 .all()
@@ -77,12 +99,17 @@ class Query:
 class Mutation:
     @strawberry.mutation
     def create_order(self, customer: str) -> OrderType:
+        customer_clean = customer.strip()
+        if not customer_clean:
+            raise ValueError("customer is required")
         session = get_session()
         try:
-            order = Order(customer=customer, status=STATUS_CREATED)
+            order = Order(customer=customer_clean, status=STATUS_CREATED)
             session.add(order)
             session.commit()
             session.refresh(order)
+            invalidate_order_cache(order.id, default_url=DEFAULT_REDIS_URL)
+            _emit_order_event("order_created", order)
             return OrderType(id=order.id, customer=order.customer, status=order.status)
         finally:
             session.close()
@@ -106,11 +133,11 @@ class Mutation:
             session.add(order)
             session.commit()
             session.refresh(order)
+            invalidate_order_cache(order.id, default_url=DEFAULT_REDIS_URL)
+            _emit_order_event("order_status_changed", order)
             return OrderType(id=order.id, customer=order.customer, status=order.status)
         finally:
             session.close()
 
 
 schema = strawberry.Schema(query=Query, mutation=Mutation)
-
-Base.metadata.create_all(bind=engine)

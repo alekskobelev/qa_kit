@@ -1,39 +1,37 @@
+from contextlib import asynccontextmanager
 import os
-import logging
-import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from strawberry.fastapi import GraphQLRouter
 from prometheus_fastapi_instrumentator import Instrumentator
-
-from .schema import schema
-from .db import SessionLocal
 from sqlalchemy import text
+from strawberry.fastapi import GraphQLRouter
 
-sentry_dsn = os.getenv("SENTRY_DSN")
-if not sentry_dsn:
-    logging.getLogger(__name__).warning(
-        "Sentry is disabled because SENTRY_DSN is not configured."
-    )
+from common.lifecycle import ping_redis
+from common.tracing import init_sentry
 
-sentry_sdk.init(
-    dsn=sentry_dsn or None,
-    environment=os.getenv("SENTRY_ENVIRONMENT", "local"),
-    integrations=[
-        LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR)
-    ],
-)
+from .db import SessionLocal
+from .schema import DEFAULT_REDIS_URL, init_db, schema
+from .tracing import setup_fastapi_tracing
+
+init_sentry(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="QA Kit GraphQL API",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
-    "http://localhost:8090,http://localhost:8091,http://127.0.0.1:8090,http://127.0.0.1:8091",
+    "http://localhost:8090,http://localhost:8091,http://localhost:8088,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8088",
 ).split(",")
 
 app.add_middleware(
@@ -44,7 +42,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Instrumentator().instrument(app).expose(app)
+setup_fastapi_tracing(app, "graphql-api")
+Instrumentator(
+    excluded_handlers=["/health", "/metrics"],
+    should_group_status_codes=False,
+).instrument(app).expose(app)
 
 graphql_app = GraphQLRouter(schema)
 
@@ -63,4 +65,8 @@ async def health():
         ) from exc
     finally:
         db.close()
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "postgres": "ok",
+        "redis": ping_redis(DEFAULT_REDIS_URL),
+    }

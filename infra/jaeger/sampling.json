@@ -1,0 +1,38 @@
+{
+  "service_strategies": [
+    {
+      "service": "api-rest",
+      "type": "probabilistic",
+      "param": 1.0
+    },
+    {
+      "service": "graphql-api",
+      "type": "probabilistic",
+      "param": 1.0
+    },
+    {
+      "service": "grpc-service",
+      "type": "probabilistic",
+      "param": 1.0
+    },
+    {
+      "service": "soap-service",
+      "type": "probabilistic",
+      "param": 1.0
+    },
+    {
+      "service": "websocket-service",
+      "type": "probabilistic",
+      "param": 1.0
+    },
+    {
+      "service": "worker-kafka",
+      "type": "probabilistic",
+      "param": 1.0
+    }
+  ],
+  "default_strategy": {
+    "type": "probabilistic",
+    "param": 1.0
+  }
+}

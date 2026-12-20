@@ -1,0 +1,24 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/risk/check",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$[?(@.amount >= 500000)]"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "risk_level": "high",
+      "score": 92,
+      "approved": false,
+      "reason": "high_amount_threshold_exceeded"
+    }
+  }
+}

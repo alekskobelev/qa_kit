@@ -3,3 +3,6 @@ lxml==6.2.1
 SQLAlchemy==2.1.9
 psycopg2-binary==2.9.13
 sentry-sdk==3.0.2
+opentelemetry-api>=1.25.0
+opentelemetry-sdk>=1.25.0
+prometheus-client>=0.20.0

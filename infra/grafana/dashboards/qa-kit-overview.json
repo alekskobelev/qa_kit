@@ -7,18 +7,123 @@
     ],
     "timezone": "browser",
     "schemaVersion": 39,
-    "version": 2,
+    "version": 3,
     "refresh": "10s",
-    "editable": true,
+    "editable": false,
     "time": {
         "from": "now-1h",
         "to": "now"
+    },
+    "timepicker": {
+        "refresh_intervals": [
+            "5s",
+            "10s",
+            "30s",
+            "1m",
+            "5m"
+        ],
+        "time_options": [
+            "5m",
+            "15m",
+            "1h",
+            "6h",
+            "12h",
+            "24h",
+            "2d",
+            "7d",
+            "30d"
+        ]
     },
     "annotations": {
         "list": []
     },
     "templating": {
-        "list": []
+        "list": [
+            {
+                "name": "period",
+                "label": "Период",
+                "type": "interval",
+                "auto": true,
+                "auto_count": 30,
+                "auto_min": "1m",
+                "current": {
+                    "selected": true,
+                    "text": "5m",
+                    "value": "5m"
+                },
+                "hide": 0,
+                "options": [
+                    {
+                        "selected": false,
+                        "text": "auto",
+                        "value": "$__auto_interval_period"
+                    },
+                    {
+                        "selected": false,
+                        "text": "1m",
+                        "value": "1m"
+                    },
+                    {
+                        "selected": true,
+                        "text": "5m",
+                        "value": "5m"
+                    },
+                    {
+                        "selected": false,
+                        "text": "15m",
+                        "value": "15m"
+                    },
+                    {
+                        "selected": false,
+                        "text": "30m",
+                        "value": "30m"
+                    },
+                    {
+                        "selected": false,
+                        "text": "1h",
+                        "value": "1h"
+                    },
+                    {
+                        "selected": false,
+                        "text": "6h",
+                        "value": "6h"
+                    },
+                    {
+                        "selected": false,
+                        "text": "1d",
+                        "value": "1d"
+                    }
+                ],
+                "query": "1m,5m,15m,30m,1h,6h,1d",
+                "refresh": 2,
+                "skipUrlSync": false
+            },
+            {
+                "name": "service",
+                "label": "Сервис",
+                "type": "query",
+                "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                },
+                "definition": "label_values(http_requests_total, job)",
+                "query": {
+                    "qryType": 1,
+                    "query": "label_values(http_requests_total, job)"
+                },
+                "includeAll": true,
+                "multi": true,
+                "allValue": ".*",
+                "current": {
+                    "selected": true,
+                    "text": "All",
+                    "value": "$__all"
+                },
+                "hide": 0,
+                "refresh": 2,
+                "sort": 1
+            }
+        ]
     },
     "panels": [
         {
@@ -50,7 +155,7 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "sum(http_requests_total)",
+                    "expr": "sum(http_requests_total{job=~\"$service\"}) or vector(0)",
                     "legendFormat": "requests"
                 }
             ]
@@ -58,7 +163,7 @@
         {
             "id": 2,
             "type": "stat",
-            "title": "RPS (5m)",
+            "title": "RPS ($period)",
             "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
@@ -91,7 +196,7 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "sum(rate(http_requests_total[5m]))",
+                    "expr": "sum(rate(http_requests_total{job=~\"$service\"}[$period])) or vector(0)",
                     "legendFormat": "rps"
                 }
             ]
@@ -166,7 +271,7 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
+                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$service\"}[$period])))",
                     "legendFormat": "p95"
                 }
             ]
@@ -198,8 +303,8 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "sum by (handler) (rate(http_requests_total[5m]))",
-                    "legendFormat": "{{handler}}"
+                    "expr": "sum by (job, handler) (rate(http_requests_total{job=~\"$service\"}[$period]))",
+                    "legendFormat": "{{job}} {{handler}}"
                 }
             ]
         },
@@ -234,8 +339,128 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "sum by (status) (rate(http_requests_total[5m]))",
+                    "expr": "sum by (status) (rate(http_requests_total{job=~\"$service\"}[$period]))",
                     "legendFormat": "{{status}}"
+                }
+            ]
+        },
+        {
+            "id": 12,
+            "type": "timeseries",
+            "title": "Количество 400-х ошибок (4xx) за период",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 13
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 1,
+                    "min": 0,
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "orange"
+                    },
+                    "custom": {
+                        "drawStyle": "line",
+                        "fillOpacity": 22,
+                        "lineWidth": 2,
+                        "spanNulls": false
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byRegexp",
+                            "options": ".+ /.*"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "palette-classic"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(increase(http_requests_total{job=~\"$service\", status=~\"4..|4xx\"}[$period])) or vector(0)",
+                    "legendFormat": "Всего 4xx"
+                },
+                {
+                    "refId": "B",
+                    "expr": "sum by (job, handler) (increase(http_requests_total{job=~\"$service\", status=~\"4..|4xx\"}[$period]))",
+                    "legendFormat": "{{job}} {{handler}}"
+                }
+            ]
+        },
+        {
+            "id": 13,
+            "type": "timeseries",
+            "title": "Количество 500-х ошибок (5xx) за период",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 13
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 1,
+                    "min": 0,
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                    },
+                    "custom": {
+                        "drawStyle": "line",
+                        "fillOpacity": 22,
+                        "lineWidth": 2,
+                        "spanNulls": false
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byRegexp",
+                            "options": ".+ /.*"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "palette-classic"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(increase(http_requests_total{job=~\"$service\", status=~\"5..|5xx\"}[$period])) or vector(0)",
+                    "legendFormat": "Всего 5xx"
+                },
+                {
+                    "refId": "B",
+                    "expr": "sum by (job, handler) (increase(http_requests_total{job=~\"$service\", status=~\"5..|5xx\"}[$period]))",
+                    "legendFormat": "{{job}} {{handler}}"
                 }
             ]
         },
@@ -251,7 +476,7 @@
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 13
+                "y": 21
             },
             "fieldConfig": {
                 "defaults": {
@@ -266,18 +491,18 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
-                    "legendFormat": "p50"
+                    "expr": "histogram_quantile(0.50, sum by (job, le) (rate(http_request_duration_seconds_bucket{job=~\"$service\"}[$period])))",
+                    "legendFormat": "{{job}} p50"
                 },
                 {
                     "refId": "B",
-                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
-                    "legendFormat": "p95"
+                    "expr": "histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket{job=~\"$service\"}[$period])))",
+                    "legendFormat": "{{job}} p95"
                 },
                 {
                     "refId": "C",
-                    "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
-                    "legendFormat": "p99"
+                    "expr": "histogram_quantile(0.99, sum by (job, le) (rate(http_request_duration_seconds_bucket{job=~\"$service\"}[$period])))",
+                    "legendFormat": "{{job}} p99"
                 }
             ]
         },
@@ -293,7 +518,7 @@
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 13
+                "y": 21
             },
             "fieldConfig": {
                 "defaults": {
@@ -309,7 +534,7 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\"qa_.+\"}[1m]))",
+                    "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\"qa_.+\"}[$period]))",
                     "legendFormat": "{{name}}"
                 }
             ]
@@ -326,7 +551,7 @@
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 21
+                "y": 29
             },
             "fieldConfig": {
                 "defaults": {
@@ -358,7 +583,7 @@
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 21
+                "y": 29
             },
             "fieldConfig": {
                 "defaults": {
@@ -374,7 +599,7 @@
             "targets": [
                 {
                     "refId": "A",
-                    "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+                    "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$period])) * 100)",
                     "legendFormat": "CPU %"
                 },
                 {
@@ -396,11 +621,54 @@
                 "h": 8,
                 "w": 24,
                 "x": 0,
-                "y": 29
+                "y": 37
             },
             "options": {
                 "showHeader": true
             },
+            "fieldConfig": {
+                "defaults": {
+                    "mappings": [
+                        {
+                            "type": "value",
+                            "options": {
+                                "1": {
+                                    "text": "UP",
+                                    "color": "green",
+                                    "index": 0
+                                },
+                                "0": {
+                                    "text": "DOWN",
+                                    "color": "red",
+                                    "index": 1
+                                }
+                            }
+                        }
+                    ]
+                },
+                "overrides": []
+            },
+            "transformations": [
+                {
+                    "id": "organize",
+                    "options": {
+                        "excludeByName": {
+                            "Time": true,
+                            "__name__": true
+                        },
+                        "indexByName": {
+                            "job": 0,
+                            "instance": 1,
+                            "Value": 2
+                        },
+                        "renameByName": {
+                            "job": "Сервис",
+                            "instance": "Адрес",
+                            "Value": "Состояние"
+                        }
+                    }
+                }
+            ],
             "targets": [
                 {
                     "refId": "A",

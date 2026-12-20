@@ -1,0 +1,96 @@
+groups:
+  - name: qa_kit_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }} is down"
+          description: "Prometheus target {{ $labels.instance }} (job={{ $labels.job }}) has been unreachable for 1 minute."
+
+      - alert: HighHttp5xxRate
+        expr: |
+          (
+            sum by (job) (rate(http_requests_total{status=~"5..|5xx"}[5m]))
+            /
+            clamp_min(sum by (job) (rate(http_requests_total[5m])), 0.001)
+          ) > 0.05
+          and
+          sum by (job) (rate(http_requests_total{status=~"5..|5xx"}[5m])) > 0.01
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP 5xx rate on {{ $labels.job }}"
+          description: "More than 5% of requests to {{ $labels.job }} returned 5xx over the last 5 minutes."
+
+      - alert: HighApiLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (job, le) (rate(http_request_duration_seconds_bucket[5m]))
+          ) > 1.0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p95 latency on {{ $labels.job }}"
+          description: "p95 HTTP request latency on {{ $labels.job }} exceeded 1s for 2 minutes."
+
+      - alert: SoapService5xxErrors
+        expr: sum(increase(soap_http_requests_total{status=~"5.."}[5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAP service returned 5xx errors"
+          description: "soap-service recorded {{ $value }} HTTP 5xx responses over the last 5 minutes."
+
+      - alert: SoapServiceHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(soap_http_request_duration_seconds_bucket[5m]))
+          ) > 1.0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High SOAP p95 latency"
+          description: "soap-service p95 request latency exceeded 1s for 2 minutes."
+
+      - alert: GrpcServiceErrors
+        expr: sum(rate(grpc_requests_total{code!="OK"}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated gRPC error rate"
+          description: "grpc-service is returning non-OK status codes ({{ $value }} req/s)."
+
+      - alert: WorkerKafkaDlqMessages
+        expr: sum(increase(worker_kafka_messages_total{status="dlq"}[5m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Messages routed to Kafka DLQ"
+          description: "worker-kafka sent {{ $value }} poison-pill message(s) to order_events_dlq in the last 5 minutes."
+
+      - alert: ContainerHighMemoryUsage
+        expr: |
+          (
+            container_memory_working_set_bytes{name=~"qa_.+"}
+            /
+            container_spec_memory_limit_bytes{name=~"qa_.+"}
+          ) > 0.85
+          and
+          container_spec_memory_limit_bytes{name=~"qa_.+"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} memory > 85%"
+          description: "Container {{ $labels.name }} is using more than 85% of its memory limit."

@@ -22,21 +22,24 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Для старого стенда с PostgreSQL 16 перед обычным запуском перенесите данные по инструкции в руководстве по запуску.
-
 ## Сервисы и локальные адреса
 
 | Компонент | Адрес |
 |---|---|
-| Портал | http://localhost:8090 |
+| API Gateway (Nginx) | http://localhost:8088 (`/`, `/trainer.html`, `/api`, `/graphql`, `/ws`, `/ws-api`, `/soap`, `/mock`, `/jmeter`, `/grpcui`, `/playground`) |
+| Портал и тренажёр заказов | http://localhost:8090 · http://localhost:8090/trainer.html |
 | Playground | http://localhost:8091 |
 | REST API / Swagger | http://localhost:8000 / http://localhost:8000/docs |
 | GraphQL / GraphiQL | http://localhost:8001/graphql |
 | WebSocket service | http://localhost:8002/docs · `ws://localhost:8002/ws?channel=general` |
-| gRPC | `localhost:50051` |
+| gRPC | `localhost:50051` · UI: http://localhost:8084 |
 | SOAP WSDL | http://localhost:8082/?wsdl |
+| Mock Service (WireMock) | http://localhost:8085 · Admin: http://localhost:8085/__admin/mappings |
+| Python Load Runner (JMX-совместимый) | http://localhost:8086 · Отчёт: http://localhost:8086/report/ |
 | Kafka UI (Redpanda) | http://localhost:8081 |
 | Kafka API (Redpanda) | `localhost:9092` |
+| Redis | `127.0.0.1:6379` · UI (Redis Commander): http://localhost:8089 |
+| Jaeger (Tracing UI) | http://localhost:16686 |
 | Elasticsearch API | http://localhost:9200 |
 | Kibana | http://localhost:5601 |
 | Prometheus | http://localhost:9090 |
@@ -44,9 +47,10 @@ docker compose ps
 | Node Exporter | http://localhost:9101/metrics |
 | cAdvisor | http://localhost:8083 |
 | PostgreSQL 18 | `127.0.0.1:15432` |
-| Metabase | http://localhost:3001 |
+| Metabase (профиль `analytics`) | http://localhost:3001 |
+| Sentry Local Tracker | http://localhost:9999 (`DSN: http://qa@sentry:9999/1`) |
 
-Подробные параметры подключения к PostgreSQL, включая сохранение данных при переходе с версии 16, приведены в [руководстве по запуску](docs/guides/start.md).
+Подробные параметры подключения к PostgreSQL приведены в [руководстве по запуску](docs/guides/start.md).
 Metabase — дополнительный сервис Compose-профиля `analytics`, он запускается отдельно и подключается к PostgreSQL через read-only роль; инструкции по первичной настройке — в [README фронтенда](frontends/README.md). Фоновые Worker Kafka и Filebeat не имеют веб-интерфейса; их логи доступны в Kibana или через `docker compose logs -f <service>`. Полный каталог сервисов и порядок работы — в [README фронтенда](frontends/README.md).
 
 # 🧩 Структура проекта
@@ -54,23 +58,31 @@ Metabase — дополнительный сервис Compose-профиля `a
 ```
 qa_kit/
 ├── services/
-│   ├── api-rest/            # FastAPI: REST и legacy WS /ws/orders
+│   ├── gateway/             # Nginx reverse proxy / API Gateway (:8088)
+│   ├── api-rest/            # FastAPI: REST, Redis cache (X-Cache) и legacy WS /ws/orders
 │   ├── graphql-api/         # Strawberry GraphQL
-│   ├── grpc-service/        # gRPC
+│   ├── grpc-service/        # gRPC + Server Reflection
 │   ├── soap-service/        # SOAP
+│   ├── mock-service/        # WireMock заглушки внешних сервисов (:8085)
+│   ├── jmeter/              # Python Load Runner (JMX-совместимый) и .jmx-планы (:8086)
 │   ├── websocket-service/   # Каналы, broadcast и WS JSON-протокол
 │   └── worker-kafka/        # Kafka consumer и журнал order_events
 ├── frontends/
 │   ├── README.md            # Как устроены и обновляются интерфейсы
-│   ├── portal/              # Ссылки на сервисы
+│   ├── portal/              # Каталог сервисов (index.html) и тренажёр заказов (trainer.html)
 │   └── playground/          # REST, GraphQL и отдельный WebSocket UI
 ├── infra/
 │   ├── postgres/migrations/ # Инициализация схемы и demo-данных
+│   ├── redis/               # Конфигурация Redis (кэш API)
+│   ├── kafka/               # Инициализация топиков Redpanda
+│   ├── jaeger/              # Sampling-конфиг Jaeger
+│   ├── elasticsearch/       # Конфигурация Elasticsearch
+│   ├── kibana/              # Конфигурация Kibana
 │   ├── prometheus/
 │   ├── grafana/
 │   └── filebeat/
 ├── docs/guides/             # Руководства по API и запуску
-├── tests/                   # Smoke-тесты
+├── tests/                   # Smoke- и unit-тесты
 └── docker-compose.yml
 ```
 
@@ -81,13 +93,13 @@ qa_kit/
 | Категория | Технологии |
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy |
-| Messaging | Redpanda 24.1.9 (Kafka API), Kafka UI 0.7.2 |
+| Messaging & Cache | Redpanda 24.1.9 (Kafka API), Kafka UI 0.7.2, Redis 7 |
 | Database | PostgreSQL 18, Metabase 0.65.7 |
-| API | REST, GraphQL, gRPC, SOAP, WebSocket |
-| Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 (опционально) |
+| API & Gateway | REST, GraphQL, gRPC, SOAP, WebSocket, Nginx Gateway, WireMock 3.13 |
+| Observability | Elasticsearch/Kibana/Filebeat 7.17.22, Prometheus 3.16.0, Grafana 13.3.2, Jaeger 1.62 (OTLP), cAdvisor 0.61.1, node-exporter 1.13.1, Sentry SDK 3.0.2 + `sentry-mock` |
 | Frontend | Статические HTML/CSS/JavaScript, Nginx 1.29 |
 
-Kibana уже входит в Compose и доступна на http://localhost:5601. Sentry SDK подключён к Python-сервисам, но отправка ошибок включается только при заданном `SENTRY_DSN`; сервер Sentry не разворачивается локально. Настройка описана в [README фронтенда](frontends/README.md). Python 3.12 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP использует Spyne 2.14.0; приложение регистрирует совместимые импорты `six.moves` из стандартной библиотеки до загрузки Spyne. gRPC UI доступен локально на http://localhost:8084 и получает схему через server reflection. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
+Kibana уже входит в Compose и доступна на http://localhost:5601 (индекс `filebeat-*` создаётся автоматически через `kibana-init`), Jaeger UI — на http://localhost:16686, локальный Sentry-совместимый трекер ошибок — на http://localhost:9999 (`http://qa@sentry:9999/1`, можно заменить через `SENTRY_DSN` в `.env`). Настройка описана в [README фронтенда](frontends/README.md). Python 3.12 — версия runtime для контейнеров Python-сервисов; устанавливать Python на хосте для обычного запуска не нужно. SOAP-сервис реализован на Spyne 2.14.0 (детали совместимости — в [SOAP-руководстве](docs/guides/soap.md)). gRPC UI доступен локально на http://localhost:8084 и получает схему через server reflection. Elasticsearch/Kibana/Filebeat пока остаются на 7.17.22: переход на новую major-версию требует отдельного сохранения и миграции данных Elasticsearch.
 
 ---
 

@@ -1,0 +1,126 @@
+name: QA Kit CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install PyYAML for strict YAML validation
+        run: python -m pip install --no-cache-dir pyyaml
+
+      - name: Run offline unit tests and Python syntax checks
+        run: python -m unittest tests/test_unit_offline.py -v
+
+      - name: Check frontend JavaScript and inline script syntax
+        run: |
+          node --check docs/guides/guide.js
+          node --check frontends/portal/public/assets/common.js
+          python - <<'EOF'
+          import re, subprocess, tempfile
+          from pathlib import Path
+
+          for html_file in (
+              "frontends/portal/public/index.html",
+              "frontends/portal/public/trainer.html",
+              "frontends/playground/index.html",
+          ):
+              text = Path(html_file).read_text(encoding="utf-8")
+              blocks = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, flags=re.S | re.I)
+              assert blocks, f"Expected inline script in {html_file}"
+              for idx, code in enumerate(blocks):
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=True) as tmp:
+                      tmp.write(code)
+                      tmp.flush()
+                      res = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True)
+                      if res.returncode != 0:
+                          raise SystemExit(f"JS syntax error in {html_file} script #{idx}: {res.stderr}")
+          print("All inline scripts passed node --check")
+          EOF
+
+      - name: Validate Docker Compose configurations
+        run: |
+          docker compose config --quiet
+          docker compose --profile analytics config --quiet
+
+  integration-smoke:
+    needs: offline-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start Compose stack
+        run: docker compose up -d --build
+
+      - name: Wait for all core and observability services
+        run: |
+          for i in $(seq 1 48); do
+            if curl -fsS http://127.0.0.1:8088/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8000/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8001/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8002/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8082/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8085/__admin/health >/dev/null && \
+               curl -fsS http://127.0.0.1:8086/health >/dev/null && \
+               curl -fsS http://127.0.0.1:9999/health >/dev/null && \
+               curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null && \
+               curl -fsS http://127.0.0.1:5601/api/status >/dev/null && \
+               curl -fsS http://127.0.0.1:9090/-/healthy >/dev/null && \
+               curl -fsS http://127.0.0.1:3000/api/health >/dev/null && \
+               curl -fsS http://127.0.0.1:16686/ >/dev/null && \
+               [ "$(docker inspect -f '{{.State.Health.Status}}' qa_worker_kafka 2>/dev/null)" = "healthy" ] && \
+               [ "$(docker inspect -f '{{.State.Health.Status}}' qa_grpc 2>/dev/null)" = "healthy" ] && \
+               [ "$(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' qa_kibana_init 2>/dev/null)" = "exited:0" ]; then
+              echo "All services are healthy and initialized"
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps --all
+          exit 1
+
+      - name: Run project smoke tests
+        run: python -m unittest tests/test_project_smoke.py -v
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail=80
+
+      - name: Tear down Compose stack
+        if: always()
+        run: docker compose down -v

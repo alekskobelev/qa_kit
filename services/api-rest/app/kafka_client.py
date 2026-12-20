@@ -1,26 +1,9 @@
 import os
-import time
-import json
 
-from kafka import KafkaProducer
-from kafka.errors import KafkaTimeoutError
+from common.kafka_client import publish_json
 
 bootstrap_servers = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 
-producer = None
 
-for _ in range(10):
-    try:
-        producer = KafkaProducer(
-            bootstrap_servers=bootstrap_servers,
-            value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-        )
-        break
-    except KafkaTimeoutError:
-        time.sleep(2)
-
-
-def publish(topic: str, value: dict):
-    if producer is None:
-        raise RuntimeError("Kafka producer is unavailable")
-    producer.send(topic, value).get(timeout=5)
+def publish(topic: str, value: dict) -> bool:
+    return publish_json(topic, value, bootstrap_servers=bootstrap_servers)

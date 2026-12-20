@@ -1,0 +1,3021 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102c3b">
+    <meta name="description" content="Интерактивный тренажёр заказов QA Kit: витрина, жизненный цикл, Redis-кэш, Kafka/WebSocket и режим сбоев.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>QA Kit — Тренажёр заказов (интерактивный магазин)</title>
+    <link rel="stylesheet" href="/assets/common.css">
+    <style>
+        :root {
+            --page-max: 1320px;
+            --page-pad: 36px;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse at 85% 0%, rgba(216, 242, 231, 0.78), transparent 32rem),
+                radial-gradient(ellipse at 10% 18%, rgba(240, 191, 98, 0.16), transparent 24rem),
+                var(--page);
+        }
+
+        .topbar-inner {
+            flex-wrap: wrap;
+            padding: 8px 0;
+        }
+
+        /* --- Hero --- */
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+            gap: 24px;
+            margin: 24px 0 18px;
+            padding: clamp(22px, 3.5vw, 38px);
+            border-radius: 26px;
+            background:
+                radial-gradient(circle at 88% 12%, rgba(240, 191, 98, 0.24), transparent 18rem),
+                radial-gradient(circle at 12% 90%, rgba(23, 105, 87, 0.45), transparent 18rem),
+                linear-gradient(125deg, #102c3b, #174a50);
+            box-shadow: var(--shadow);
+            color: #f5faf7;
+            overflow: hidden;
+        }
+
+        .hero h1 {
+            margin-bottom: 12px;
+            font-size: clamp(28px, 4vw, 42px);
+            letter-spacing: -0.045em;
+            line-height: 1.08;
+        }
+
+        .hero-copy {
+            max-width: 600px;
+            margin: 0;
+            color: #d1e2dd;
+            font-size: 14px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .hero-visual {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(8, 29, 39, 0.34);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .kpi-box {
+            padding: 11px 12px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .kpi-label {
+            display: block;
+            font-size: 11px;
+            color: #b7d3cd;
+        }
+
+        .kpi-val {
+            display: block;
+            margin-top: 2px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+
+        /* --- Cards & Sections --- */
+        .panel-section {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: var(--surface);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .section-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 20px;
+            letter-spacing: -0.03em;
+        }
+
+        .sub-card {
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px;
+            background: var(--surface-muted);
+        }
+
+        /* --- Architecture & Analytics Grid --- */
+        .arch-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.9fr);
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .svg-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .arch-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .arch-node rect {
+            transition: fill 220ms ease, stroke 220ms ease, filter 220ms ease;
+        }
+
+        .arch-node.active rect {
+            stroke: #176957;
+            stroke-width: 2.5px;
+            fill: #d8f2e7;
+            filter: drop-shadow(0 6px 14px rgba(23, 105, 87, 0.22));
+        }
+
+        .arch-node.warn rect {
+            stroke: #dc2626;
+            stroke-width: 2.5px;
+            fill: #fee2e2;
+            filter: drop-shadow(0 6px 14px rgba(220, 38, 38, 0.22));
+        }
+
+        .trace-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            font-size: 12px;
+        }
+
+        .analytics-stack {
+            display: grid;
+            gap: 12px;
+        }
+
+        .stat-bars {
+            display: grid;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .stat-bar-row {
+            display: grid;
+            grid-template-columns: 92px 1fr 34px;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+        }
+
+        .stat-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e5ece8;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 260ms ease;
+        }
+
+        /* --- Shop Grid --- */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .shop-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .shop-search {
+            flex: 1 1 210px;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #ffffff;
+            font-size: 13px;
+        }
+
+        .cat-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pill-btn {
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: all 140ms ease;
+        }
+
+        .pill-btn:hover,
+        .pill-btn[aria-pressed="true"] {
+            background: var(--forest-dark);
+            border-color: var(--forest-dark);
+            color: #ffffff;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            gap: 12px;
+            max-height: 540px;
+            overflow-y: auto;
+            padding: 2px 4px 4px 2px;
+        }
+
+        .product-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            overflow: hidden;
+            transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .product-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--forest);
+            box-shadow: 0 12px 24px rgba(16, 44, 59, 0.1);
+        }
+
+        .product-card.pop-added {
+            animation: cardPop 340ms ease;
+        }
+
+        @keyframes cardPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(0.97); box-shadow: 0 0 0 4px rgba(23, 105, 87, 0.25); }
+            100% { transform: scale(1); }
+        }
+
+        .product-cover-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #eef6f2;
+            overflow: hidden;
+        }
+
+        .product-cover {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 280ms ease;
+        }
+
+        .product-card:hover .product-cover {
+            transform: scale(1.05);
+        }
+
+        .product-sticker {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(16, 44, 59, 0.85);
+            color: #fff3d4;
+            border: 1px solid rgba(240, 191, 98, 0.5);
+            backdrop-filter: blur(6px);
+        }
+
+        .product-sticker.hot { background: rgba(190, 62, 42, 0.9); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+        .product-sticker.quest { background: rgba(23, 105, 87, 0.92); color: #d8f2e7; border-color: rgba(216, 242, 231, 0.5); }
+
+        .product-body {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px;
+            flex: 1 1 auto;
+        }
+
+        .product-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .product-cat-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--mint-ink);
+            background: #eaf7f1;
+            border: 1px solid #cce7db;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .sku-tag {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            background: var(--surface-muted);
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+        }
+
+        .product-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            line-height: 1.28;
+            color: var(--forest-dark);
+        }
+
+        .product-desc {
+            font-size: 11.5px;
+            color: var(--muted);
+            line-height: 1.4;
+            min-height: 32px;
+        }
+
+        /* --- Quest HUD --- */
+        .quest-hud {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 22px;
+            border: 1px solid #c3ded2;
+            background:
+                radial-gradient(circle at 92% 10%, rgba(240, 191, 98, 0.22), transparent 22rem),
+                linear-gradient(135deg, #ffffff 0%, #f1faf5 100%);
+            box-shadow: var(--shadow);
+        }
+
+        .quest-grid {
+            display: grid;
+            grid-template-columns: 112px minmax(0, 1fr);
+            gap: 18px;
+            align-items: center;
+        }
+
+        .quest-mascot-wrap {
+            width: 112px;
+            height: 112px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #b8ded0;
+            box-shadow: 0 10px 22px rgba(16, 44, 59, 0.14);
+            background: #f3f5f2;
+        }
+
+        .quest-mascot {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .quest-top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: var(--forest-dark);
+            color: #fff3d4;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .xp-track {
+            height: 10px;
+            border-radius: 999px;
+            background: #dbe9e2;
+            overflow: hidden;
+            margin: 6px 0 12px;
+        }
+
+        .xp-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #176957, #22c55e, #f0bf62);
+            transition: width 360ms ease;
+        }
+
+        .chapter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .chapter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            color: var(--muted);
+            font: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 140ms ease, background 140ms ease;
+        }
+        .chapter-pill:hover {
+            border-color: var(--forest);
+            color: var(--forest-dark);
+        }
+
+        .chapter-pill.active {
+            border-color: var(--forest);
+            background: #e3f5ec;
+            color: var(--forest-dark);
+            box-shadow: 0 2px 8px rgba(23, 105, 87, 0.14);
+        }
+
+        .chapter-pill.done {
+            border-color: #86efac;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .quest-active-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid #d5e6de;
+        }
+
+        .quest-toast {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: linear-gradient(120deg, #102c3b, #176957);
+            color: #f5faf7;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .quest-inline-hint {
+            margin: 6px 0 0;
+            padding: 7px 10px;
+            border-radius: 9px;
+            background: #fff9eb;
+            border: 1px solid #ead49a;
+            color: #714f12;
+            font-size: 11.5px;
+        }
+
+        @media (max-width: 720px) {
+            .quest-grid { grid-template-columns: 1fr; }
+            .quest-mascot-wrap { width: 84px; height: 84px; }
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
+        .product-alias {
+            font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+            font-size: 10.5px;
+            color: var(--muted);
+        }
+
+        .chaos-global-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid #fca5a5;
+            background: #fef2f2;
+            color: #991b1b;
+            font-size: 12.5px;
+            font-weight: 650;
+        }
+
+        .btn-xs.muted-op {
+            opacity: 0.52;
+        }
+
+        .ref-links {
+            display: grid;
+            gap: 8px;
+        }
+
+        .ref-link-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            font-size: 12px;
+        }
+
+        .product-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .product-price {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--forest-dark);
+        }
+
+        /* --- Forms & Cart --- */
+        .t-field { margin-bottom: 10px; }
+        .t-field label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .t-field select,
+        .t-field input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #ffffff;
+            color: var(--ink);
+            font-size: 13px;
+        }
+
+        .customer-pill {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            margin: -4px 0 10px;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        .tag-mini {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            font-size: 11px;
+            font-weight: 650;
+            color: var(--ink);
+        }
+
+        .quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .chip-btn {
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chip-btn:hover { border-color: var(--forest); color: var(--forest); }
+
+        .cart-list {
+            margin: 8px 0;
+            padding: 0;
+            list-style: none;
+            font-size: 12px;
+            max-height: 170px;
+            overflow-y: auto;
+        }
+
+        .cart-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            margin-bottom: 5px;
+        }
+
+        .cart-qty {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .summary-box {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            font-size: 12px;
+            display: grid;
+            gap: 4px;
+            margin: 10px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .summary-total {
+            border-top: 1px dashed var(--line);
+            padding-top: 5px;
+            margin-top: 2px;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--forest-dark);
+        }
+
+        /* --- Orders & Inspector --- */
+        .orders-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.95fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .orders-wrap { overflow-x: auto; }
+        .orders-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .orders-table th, .orders-table td {
+            text-align: left;
+            padding: 9px 8px;
+            border-bottom: 1px solid var(--line);
+            vertical-align: middle;
+        }
+        .orders-table th {
+            color: var(--muted);
+            font-weight: 750;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .orders-table tbody tr { cursor: pointer; transition: background 120ms ease; }
+        .orders-table tbody tr:hover { background: #f2f7f4; }
+        .orders-table tbody tr.selected { background: #e3f4ec; }
+
+        .st-badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 750;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        .st-created { background: #e0f2fe; color: #0369a1; }
+        .st-paid { background: #dcfce7; color: #15803d; }
+        .st-shipped { background: #fef3c7; color: #b45309; }
+        .st-delivered { background: #d1fae5; color: #065f46; }
+        .st-cancelled { background: #fee2e2; color: #b91c1c; }
+
+        .act-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 8px;
+            margin: 12px 0;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 6px 11px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            border-color: var(--line);
+            color: var(--forest-dark);
+            box-shadow: 0 2px 6px rgba(16, 44, 59, 0.06);
+        }
+
+        /* --- State Machine SVG --- */
+        .fsm-svg { width: 100%; height: auto; display: block; }
+        .fsm-node { cursor: pointer; }
+        .fsm-node rect { transition: all 160ms ease; }
+        .fsm-node.current rect { stroke: #102c3b; stroke-width: 2.5px; fill: #d8f2e7; }
+        .fsm-node.allowed rect { stroke: #176957; stroke-dasharray: 4 2; fill: #ffffff; }
+        .fsm-node.blocked rect { opacity: 0.72; }
+
+        .timeline {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .timeline li {
+            padding: 8px 10px;
+            border-radius: 10px;
+            border-left: 3px solid var(--forest);
+            background: #ffffff;
+            border-top: 1px solid var(--line);
+            border-right: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            font-size: 12px;
+        }
+
+        .code-box {
+            margin: 8px 0 0;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+            font-size: 11.5px;
+            max-height: 220px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* --- Bottom 3-column lab --- */
+        .lab-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .ws-feed {
+            margin-top: 8px;
+            display: grid;
+            gap: 6px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .ws-msg {
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            font-size: 11.5px;
+        }
+
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            margin-bottom: 8px;
+            font-size: 12.5px;
+        }
+
+        .switch-row small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .progress-track {
+            height: 9px;
+            border-radius: 999px;
+            background: #e2ebe6;
+            overflow: hidden;
+            margin: 8px 0 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #176957, #22c55e);
+            transition: width 260ms ease;
+        }
+
+        .mission-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 7px;
+            font-size: 12.5px;
+        }
+
+        .mission-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+        }
+
+        .mission-list li.done {
+            border-color: #86efac;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 0 36px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .feedback-banner {
+            margin-top: 10px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            color: var(--ink);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .feedback-banner.error {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .feedback-banner.ok {
+            border-color: #bbf7d0;
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .feedback-banner.warn {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+        .shipping-meta {
+            font-size: 11px;
+            color: var(--muted);
+            text-align: right;
+        }
+
+        @media (max-width: 1180px) {
+            .hero, .arch-grid, .shop-grid, .orders-layout, .lab-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .page {
+                width: min(100% - 24px, 700px);
+            }
+            .topbar-inner {
+                min-height: 58px;
+                gap: 6px;
+                padding: 8px 0;
+            }
+            .topnav {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 4px;
+            }
+            .topnav a {
+                flex: 0 0 auto;
+                padding: 6px 10px;
+                font-size: 11.5px;
+            }
+            .panel-section {
+                padding: 15px;
+                border-radius: 18px;
+            }
+            .sub-card {
+                padding: 13px;
+            }
+            .products-grid {
+                max-height: none;
+                overflow-y: visible;
+                padding-right: 0;
+            }
+            .stat-bar-row {
+                grid-template-columns: 82px 1fr 28px;
+                gap: 6px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero {
+                margin: 16px 0 14px;
+                padding: 18px 15px;
+                border-radius: 20px;
+            }
+            .hero h1 {
+                font-size: 26px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .kpi-val {
+                font-size: 17px;
+            }
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+            .orders-table th, .orders-table td {
+                padding: 7px 6px;
+                font-size: 11.5px;
+            }
+            .cart-list li {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <div class="page topbar-inner">
+            <a class="brand" href="/" aria-label="QA Kit — на главную портала">
+                <span class="brand-mark" aria-hidden="true">QA</span>
+                <span>
+                    <span class="brand-name">QA Kit</span>
+                    <span class="brand-caption">Портал стенда · На главную</span>
+                </span>
+            </a>
+            <nav class="topnav" aria-label="Навигация тренажёра">
+                <a href="/">← Каталог сервисов</a>
+                <a class="active" href="/trainer.html">Тренажёр</a>
+                <a href="#architecture">Схема и графики</a>
+                <a href="#shop">Витрина</a>
+                <a href="#orders">Заказы и инспектор</a>
+                <a href="#chaos-quests">Сбои и квесты</a>
+                <a href="http://localhost:8091" target="_blank" rel="noopener noreferrer">Playground ↗</a>
+                <a href="http://localhost:8089" target="_blank" rel="noopener noreferrer">Redis UI ↗</a>
+                <a href="http://localhost:16686/search?service=api-rest" target="_blank" rel="noopener noreferrer">Jaeger ↗</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="page">
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Интерактивная практика · E-Commerce стенд</p>
+                <h1>Тренажёр заказов:<br>магазин, API, кэш и сбои.</h1>
+                <p class="hero-copy">
+                    Оформляйте реальные заказы из каталога товаров, отслеживайте кэширование в Redis (<code style="color:#fff3d4">X-Cache</code>),
+                    расчёт доставки в WireMock, события в PostgreSQL, Kafka и WebSocket, а также воспроизводите баги в режиме сбоев.
+                </p>
+                <div class="hero-actions">
+                    <a class="button" href="#shop">Перейти к витрине ↓</a>
+                    <a class="button secondary" href="#orders">Инспектор заказов</a>
+                    <a class="button secondary" href="http://localhost:8000/docs" target="_blank" rel="noopener noreferrer">Swagger REST ↗</a>
+                    <a class="button secondary" href="http://localhost:9999" target="_blank" rel="noopener noreferrer">Sentry (:9999) ↗</a>
+                </div>
+            </div>
+
+            <div class="hero-visual" aria-label="Сводка тренажёра">
+                <svg viewBox="0 0 360 76" width="100%" height="76" role="img" aria-label="Мини-схема потока заказа">
+                    <defs>
+                        <linearGradient id="flowGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#b7ead7" />
+                            <stop offset="100%" stop-color="#f0bf62" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M44 38 H316" stroke="url(#flowGrad)" stroke-width="2.5" stroke-dasharray="5 4" />
+                    <g fill="#123d36" stroke="#b7ead7" stroke-width="1.5">
+                        <rect x="6" y="16" width="76" height="44" rx="11" />
+                        <rect x="98" y="16" width="76" height="44" rx="11" />
+                        <rect x="190" y="16" width="76" height="44" rx="11" />
+                        <rect x="282" y="16" width="72" height="44" rx="11" />
+                    </g>
+                    <g fill="#f5faf7" font-size="11" font-weight="700" text-anchor="middle">
+                        <text x="44" y="36">Витрина</text>
+                        <text x="44" y="50" fill="#b7ead7" font-size="9.5">POST /orders</text>
+                        <text x="136" y="36">Redis &amp; PG</text>
+                        <text x="136" y="50" fill="#b7ead7" font-size="9.5">X-Cache</text>
+                        <text x="228" y="36">WireMock</text>
+                        <text x="228" y="50" fill="#f0bf62" font-size="9.5">4242 / 0000</text>
+                        <text x="318" y="36">Kafka / WS</text>
+                        <text x="318" y="50" fill="#b7ead7" font-size="9.5">order_events</text>
+                    </g>
+                </svg>
+
+                <div class="kpi-grid">
+                    <div class="kpi-box">
+                        <span class="kpi-label">Всего заказов в БД</span>
+                        <span class="kpi-val" id="kpi-total-orders">—</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-label">Кэш Redis (HIT / MISS)</span>
+                        <span class="kpi-val" id="kpi-cache-ratio">0 / 0</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-label">Последний ответ API</span>
+                        <span class="kpi-val" id="kpi-last-latency">— мс</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-label">Квест «Дело №402»</span>
+                        <span class="kpi-val"><span id="kpi-missions">0</span> / 5</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="pulse-bar" aria-label="Живой статус сервисов">
+            <div class="pulse-items" id="pulse-items">
+                <span class="pulse-chip"><span class="pulse-dot"></span>Проверка сервисов…</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="pulse-chip" id="cache-badge">X-Cache: —</span>
+                <button type="button" class="btn-xs" id="pulse-refresh">Обновить статус</button>
+            </div>
+        </section>
+
+        <!-- Storyline Quest HUD -->
+        <section class="quest-hud" id="quest-hud" aria-labelledby="quest-title">
+            <div class="quest-grid">
+                <div class="quest-mascot-wrap">
+                    <img class="quest-mascot" src="/assets/img/quest-detective.jpg" width="256" height="256" alt="Маскот QA-детектива">
+                </div>
+                <div style="min-width:0;">
+                    <div class="quest-top-row">
+                        <div>
+                            <p class="section-kicker" style="margin-bottom:2px;">Сюжетный квест магазина · 5 глав</p>
+                            <h2 id="quest-title" style="margin:0; font-size:20px; letter-spacing:-0.03em;">Дело №402: Тайна идеального заказа</h2>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <span class="rank-badge" id="quest-rank-badge"><span aria-hidden="true">🕵️</span> Стажёр QA</span>
+                            <span class="tag-mini"><strong id="quest-xp">0</strong> / 500 XP</span>
+                            <button type="button" class="btn-xs" id="quest-reset-top">Начать заново</button>
+                        </div>
+                    </div>
+                    <div class="xp-track" aria-label="Прогресс опыта квеста">
+                        <div class="xp-fill" id="quest-xp-bar"></div>
+                    </div>
+                    <div class="chapter-pills" id="quest-chapter-pills"></div>
+                    <div class="quest-active-box">
+                        <div style="min-width:0; flex:1 1 280px;">
+                            <div style="font-size:13.5px; font-weight:800; color:var(--forest-dark);" id="quest-active-title">Глава 1: Особая посылка</div>
+                            <p style="margin:3px 0 0; font-size:12.5px; color:var(--muted);" id="quest-active-desc">Добавьте 2+ товара из разных категорий и укажите город доставки, чтобы проверить WireMock и оформить заказ.</p>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+                            <button type="button" class="btn-xs primary" id="quest-autofill"><span aria-hidden="true">✨</span> Собрать корзину для главы</button>
+                            <a class="btn-xs" href="http://localhost:8089" target="_blank" rel="noopener noreferrer">Redis UI ↗</a>
+                            <a class="btn-xs" href="http://localhost:9999" target="_blank" rel="noopener noreferrer">Sentry ↗</a>
+                            <a class="btn-xs" href="http://localhost:16686/search?service=api-rest" target="_blank" rel="noopener noreferrer">Jaeger ↗</a>
+                            <a class="btn-xs" href="http://localhost:8081" target="_blank" rel="noopener noreferrer">Kafka UI ↗</a>
+                        </div>
+                    </div>
+                    <div class="quest-toast" id="quest-toast" role="status" aria-live="polite" hidden>
+                        <span id="quest-toast-text"></span>
+                        <button type="button" class="btn-xs" id="quest-toast-close">Скрыть</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="chaos-global-banner" id="chaos-global-banner" role="alert" hidden>
+            <span id="chaos-global-text">Включён режим сбоев (/chaos): поведение API изменено!</span>
+            <button type="button" class="btn-xs danger" id="chaos-banner-reset">Сбросить /chaos</button>
+        </div>
+
+        <!-- 1. Architecture SVG & Live Charts -->
+        <section class="panel-section" id="architecture" aria-labelledby="arch-title">
+            <div class="section-head">
+                <div>
+                    <p class="section-kicker">Визуализация стенда</p>
+                    <h2 class="section-title" id="arch-title">Путь запроса и живая аналитика</h2>
+                </div>
+                <span class="tag-mini" id="chaos-active-pill">Режим сбоев: выключен</span>
+            </div>
+
+            <div class="arch-grid">
+                <div class="sub-card">
+                    <h3 style="font-size:14.5px; margin-bottom:8px;">Архитектура обработки заказа (подсвечивается при действиях)</h3>
+                    <div class="svg-wrap">
+                        <svg class="arch-svg" viewBox="0 0 800 224" role="img" aria-label="Схема взаимодействия сервисов QA Kit">
+                            <defs>
+                                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#64757a" />
+                                </marker>
+                            </defs>
+                            <!-- Connectors -->
+                            <g stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+                                <path d="M118 112 H166" />
+                                <path d="M294 92 L368 41" />
+                                <path d="M294 112 H368" />
+                                <path d="M294 132 L368 182" />
+                                <path d="M294 98 C332 72, 495 72, 546 102" />
+                                <path d="M642 94 L682 46" />
+                                <path d="M642 112 H682" />
+                                <path d="M642 130 L682 178" />
+                            </g>
+
+                            <!-- Nodes -->
+                            <g class="arch-node" id="node-browser">
+                                <rect x="8" y="82" width="110" height="60" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                                <text x="63" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Браузер</text>
+                                <text x="63" y="125" text-anchor="middle" font-size="10" fill="#64757a">Тренажёр :8090</text>
+                            </g>
+
+                            <g class="arch-node" id="node-api">
+                                <rect x="168" y="78" width="126" height="68" rx="14" fill="#ffffff" stroke="#176957" stroke-width="1.8" />
+                                <text x="231" y="106" text-anchor="middle" font-size="12.5" font-weight="800" fill="#102c3b">REST API</text>
+                                <text x="231" y="123" text-anchor="middle" font-size="10" fill="#176957">FastAPI :8000</text>
+                                <text x="231" y="137" text-anchor="middle" font-size="9.5" fill="#64757a" id="svg-api-sub">готов</text>
+                            </g>
+
+                            <g class="arch-node" id="node-pg">
+                                <rect x="372" y="12" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                                <text x="441" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">PostgreSQL 18</text>
+                                <text x="441" y="52" text-anchor="middle" font-size="10" fill="#64757a">orders / items / events</text>
+                            </g>
+
+                            <g class="arch-node" id="node-redis">
+                                <rect x="372" y="85" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                                <text x="441" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Redis Кэш</text>
+                                <text x="441" y="124" text-anchor="middle" font-size="10" fill="#64757a" id="svg-redis-sub">order:{id} · :8089</text>
+                            </g>
+
+                            <g class="arch-node" id="node-mock">
+                                <rect x="372" y="156" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                                <text x="441" y="179" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">WireMock :8085</text>
+                                <text x="441" y="195" text-anchor="middle" font-size="10" fill="#64757a" id="svg-mock-sub">Оплата и доставка</text>
+                            </g>
+
+                            <g class="arch-node" id="node-kafka">
+                                <rect x="548" y="82" width="94" height="60" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                                <text x="595" y="107" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Kafka</text>
+                                <text x="595" y="123" text-anchor="middle" font-size="10" fill="#64757a">order_events</text>
+                            </g>
+
+                            <g class="arch-node" id="node-ws">
+                                <rect x="684" y="18" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+                                <text x="737" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">WebSocket</text>
+                                <text x="737" y="54" text-anchor="middle" font-size="9.5" fill="#64757a">/ws/orders</text>
+                            </g>
+
+                            <g class="arch-node" id="node-jaeger">
+                                <rect x="684" y="88" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+                                <text x="737" y="110" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">Jaeger</text>
+                                <text x="737" y="124" text-anchor="middle" font-size="9.5" fill="#64757a">Трейсы :16686</text>
+                            </g>
+
+                            <g class="arch-node" id="node-sentry">
+                                <rect x="684" y="158" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+                                <text x="737" y="180" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">Sentry</text>
+                                <text x="737" y="194" text-anchor="middle" font-size="9.5" fill="#64757a">Ошибки :9999</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="trace-banner">
+                        <span id="arch-trace-text">Выполните любое действие в магазине или инспекторе, чтобы увидеть путь запроса по сервисам.</span>
+                        <a class="btn-xs" href="http://localhost:16686/search?service=api-rest" target="_blank" rel="noopener noreferrer">Открыть Jaeger ↗</a>
+                    </div>
+                </div>
+
+                <div class="analytics-stack">
+                    <div class="sub-card">
+                        <h3 style="font-size:14.5px; margin-bottom:4px;">Статусы текущих заказов</h3>
+                        <p style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">Распределение по выборке загруженных заказов</p>
+                        <div class="stat-bars" id="status-chart-bars"></div>
+                    </div>
+
+                    <div class="sub-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                            <h3 style="font-size:14.5px; margin:0;">Задержка последних запросов (мс)</h3>
+                            <span class="tag-mini" id="latency-avg-pill">ср.: — мс</span>
+                        </div>
+                        <svg id="latency-sparkline" viewBox="0 0 320 74" width="100%" height="74" role="img" aria-label="График времени ответа API">
+                            <rect x="0" y="0" width="320" height="74" rx="10" fill="#ffffff" stroke="#dce5e1" />
+                            <text x="160" y="41" text-anchor="middle" font-size="11" fill="#64757a">Ожидание первых запросов к API…</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Shop Catalog & Cart -->
+        <section class="panel-section" id="shop" aria-labelledby="shop-title">
+            <div class="section-head">
+                <div>
+                    <p class="section-kicker">Шаг 1 · Магазин и корзина</p>
+                    <h2 class="section-title" id="shop-title">Витрина товаров (интерактивный магазин)</h2>
+                    <p style="margin:4px 0 0; font-size:11.5px; color:var(--muted);">Витринные названия — дружелюбные UI-алиасы; в базе PostgreSQL хранятся реальные <code class="mono">Product N · SKU-XXXXX</code>.</p>
+                </div>
+                <span class="tag-mini" id="catalog-count-pill">Загрузка каталога…</span>
+            </div>
+
+            <div class="shop-grid">
+                <div class="sub-card">
+                    <div class="shop-toolbar">
+                        <label class="sr-only" for="product-search">Поиск товара по названию или SKU</label>
+                        <input class="shop-search" id="product-search" type="search" aria-label="Поиск товара по названию или SKU" placeholder="Найти товар по названию или SKU…" autocomplete="off">
+                        <div class="cat-pills" id="category-pills"></div>
+                    </div>
+                    <div class="products-grid" id="products-grid">
+                        <p style="font-size:12.5px; color:var(--muted);">Загрузка товаров…</p>
+                    </div>
+                </div>
+
+                <div class="sub-card">
+                    <h3 style="font-size:15px; margin-bottom:10px;">Оформление заказа</h3>
+                    <div class="t-field">
+                        <label for="shop-customer">Клиент (таблица PostgreSQL <code>customers</code>)</label>
+                        <select id="shop-customer"></select>
+                    </div>
+                    <div class="customer-pill" id="customer-meta"></div>
+
+                    <div class="t-field">
+                        <label for="shop-city">Город доставки (расчёт через WireMock <code>/shipping/quote</code>)</label>
+                        <input id="shop-city" value="Moscow" placeholder="Moscow">
+                        <div class="quick-chips">
+                            <button type="button" class="chip-btn" data-city="Moscow">Moscow</button>
+                            <button type="button" class="chip-btn" data-city="Saint Petersburg">Saint Petersburg</button>
+                            <button type="button" class="chip-btn" data-city="Kazan">Kazan</button>
+                            <button type="button" class="chip-btn" data-city="">Без доставки</button>
+                        </div>
+                    </div>
+
+                    <div class="t-field">
+                        <label id="shop-cart-label" for="shop-cart">Корзина</label>
+                        <ul class="cart-list" id="shop-cart" aria-labelledby="shop-cart-label">
+                            <li style="color:var(--muted); justify-content:center;">Добавьте товары с витрины слева</li>
+                        </ul>
+                    </div>
+
+                    <div class="t-field">
+                        <label for="shop-comment">Комментарий к заказу</label>
+                        <input id="shop-comment" placeholder="Например: сквозная проверка">
+                        <div class="quick-chips">
+                            <button type="button" class="chip-btn" data-comment="Сквозная проверка оплаты и доставки">Сквозная проверка</button>
+                            <button type="button" class="chip-btn" data-comment="Негативный кейс: отказ 402">Кейс 402</button>
+                            <button type="button" class="chip-btn" data-comment="Проверка Redis X-Cache HIT">Проверка кэша</button>
+                        </div>
+                    </div>
+
+                    <div class="summary-box">
+                        <div class="summary-row"><span>Товары в корзине:</span><strong id="sum-items">0.00 RUB</strong></div>
+                        <div class="summary-row"><span>Доставка WireMock:</span><strong id="sum-shipping">0.00 RUB</strong></div>
+                        <div class="shipping-meta" id="sum-shipping-meta">Укажите город и добавьте товары</div>
+                        <div class="summary-row summary-total"><span>Ожидаемый итог:</span><span id="sum-total">0.00 RUB</span></div>
+                    </div>
+
+                    <button type="button" class="btn-xs primary" style="width:100%; padding:10px 14px; font-size:13px;" id="shop-create">
+                        Оформить заказ (POST /orders)
+                    </button>
+                    <p class="quest-inline-hint" id="shop-quest-hint">🕵️ Подсказка квеста: соберите 2+ товара из разных категорий (например, Электроника + Книги).</p>
+                    <div class="feedback-banner" id="shop-feedback" role="status" aria-live="polite" hidden></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Orders Table, State Machine SVG & Inspector -->
+        <section class="panel-section" id="orders" aria-labelledby="orders-title">
+            <div class="section-head">
+                <div>
+                    <p class="section-kicker">Шаг 2 · Жизненный цикл и аудит</p>
+                    <h2 class="section-title" id="orders-title">Заказы и инспектор переходов</h2>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <label style="font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:6px;">
+                        Карта оплаты:
+                        <select id="pay-card-select" style="padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:12px;">
+                            <option value="4242">4242 · Успех (200 OK)</option>
+                            <option value="0000">0000 · Отказ (402)</option>
+                            <option value="9999">9999 · Успех (200 OK)</option>
+                        </select>
+                    </label>
+                    <button type="button" class="btn-xs" id="orders-refresh">Обновить список</button>
+                </div>
+            </div>
+
+            <div class="shop-toolbar" style="margin-bottom:14px;">
+                <div class="cat-pills" id="order-status-filters">
+                    <button type="button" class="pill-btn" data-status="" aria-pressed="true">Все</button>
+                    <button type="button" class="pill-btn" data-status="created" aria-pressed="false">created</button>
+                    <button type="button" class="pill-btn" data-status="paid" aria-pressed="false">paid</button>
+                    <button type="button" class="pill-btn" data-status="shipped" aria-pressed="false">shipped</button>
+                    <button type="button" class="pill-btn" data-status="delivered" aria-pressed="false">delivered</button>
+                    <button type="button" class="pill-btn" data-status="cancelled" aria-pressed="false">cancelled</button>
+                </div>
+            </div>
+
+            <div class="orders-layout">
+                <div class="sub-card">
+                    <div class="orders-wrap">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Клиент</th>
+                                    <th>Сумма</th>
+                                    <th>Статус</th>
+                                    <th>Позиции / Платежи</th>
+                                    <th>Быстрые действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody">
+                                <tr><td colspan="6" style="color:var(--muted)">Загрузка заказов…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pager">
+                        <span id="orders-page-info">Страница 1</span>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn-xs" id="orders-prev">← Назад</button>
+                            <button type="button" class="btn-xs" id="orders-next">Вперёд →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sub-card" id="inspector-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <h3 style="font-size:15px; margin:0;" id="insp-title">Инспектор заказа</h3>
+                        <span class="st-badge" id="insp-status-badge">Не выбран</span>
+                    </div>
+
+                    <!-- Interactive State Machine SVG -->
+                    <svg class="fsm-svg" viewBox="0 0 430 132" role="img" aria-label="Диаграмма переходов статусов заказа">
+                        <defs>
+                            <marker id="fsmArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64757a" />
+                            </marker>
+                        </defs>
+                        <g stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#fsmArrow)">
+                            <path d="M90 34 H116" />
+                            <path d="M192 34 H218" />
+                            <path d="M294 34 H320" />
+                            <path d="M52 54 L145 86" />
+                            <path d="M154 54 V84" />
+                        </g>
+                        <g class="fsm-node" data-fsm="created" id="fsm-created" aria-label="Текущий начальный статус: created">
+                            <rect x="12" y="14" width="78" height="38" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                            <text x="51" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">created</text>
+                        </g>
+                        <g class="fsm-node" data-fsm="paid" id="fsm-paid" role="button" tabindex="0" aria-label="Перевести заказ в статус paid">
+                            <rect x="118" y="14" width="74" height="38" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                            <text x="155" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">paid</text>
+                        </g>
+                        <g class="fsm-node" data-fsm="shipped" id="fsm-shipped" role="button" tabindex="0" aria-label="Перевести заказ в статус shipped">
+                            <rect x="220" y="14" width="74" height="38" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                            <text x="257" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">shipped</text>
+                        </g>
+                        <g class="fsm-node" data-fsm="delivered" id="fsm-delivered" role="button" tabindex="0" aria-label="Перевести заказ в статус delivered">
+                            <rect x="322" y="14" width="96" height="38" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+                            <text x="370" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">delivered</text>
+                        </g>
+                        <g class="fsm-node" data-fsm="cancelled" id="fsm-cancelled" role="button" tabindex="0" aria-label="Перевести заказ в статус cancelled">
+                            <rect x="112" y="86" width="96" height="36" rx="10" fill="#ffffff" stroke="#fecaca" stroke-width="1.6" />
+                            <text x="160" y="108" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b91c1c">cancelled</text>
+                        </g>
+                    </svg>
+                    <p id="fsm-hint" style="margin:6px 0 0; font-size:11.5px; color:var(--muted);">Нажмите на узел графа или кнопку ниже</p>
+                    <div class="feedback-banner" id="orders-feedback" role="status" aria-live="polite" hidden></div>
+
+                    <div class="tabs" role="tablist" aria-label="Вкладки инспектора заказа">
+                        <button type="button" class="tab-btn active" id="tab-btn-details" role="tab" aria-selected="true" aria-controls="tab-details" data-tab="details">Детали и действия</button>
+                        <button type="button" class="tab-btn" id="tab-btn-events" role="tab" aria-selected="false" aria-controls="tab-events" data-tab="events">События (PostgreSQL)</button>
+                        <button type="button" class="tab-btn" id="tab-btn-http" role="tab" aria-selected="false" aria-controls="tab-http" data-tab="http">HTTP / cURL</button>
+                    </div>
+
+                    <div id="tab-details" role="tabpanel" aria-labelledby="tab-btn-details">
+                        <div id="insp-details-body" style="font-size:12.5px; color:var(--muted);">
+                            Выберите любой заказ в таблице слева для просмотра состава, платежей и переходов.
+                        </div>
+                    </div>
+
+                    <div id="tab-events" role="tabpanel" aria-labelledby="tab-btn-events" hidden>
+                        <ul class="timeline" id="insp-events-list">
+                            <li style="color:var(--muted);">Выберите заказ для загрузки <code>order_events</code>.</li>
+                        </ul>
+                    </div>
+
+                    <div id="tab-http" role="tabpanel" aria-labelledby="tab-btn-http" hidden>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
+                            <span id="http-meta">Последний запрос ещё не выполнен</span>
+                            <button type="button" class="btn-xs" id="copy-curl">Копировать cURL</button>
+                        </div>
+                        <pre class="code-box" id="http-curl-box">curl http://localhost:8000/orders</pre>
+                        <pre class="code-box" id="http-resp-box">Здесь появится JSON-ответ и заголовки (включая X-Cache).</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. WebSocket, Chaos & Quests -->
+        <section class="panel-section" id="chaos-quests" aria-labelledby="lab-title">
+            <div class="section-head">
+                <div>
+                    <p class="section-kicker">Шаг 3 · Поток событий, хаос и миссии</p>
+                    <h2 class="section-title" id="lab-title">Наблюдение, сбои и квесты QA</h2>
+                </div>
+            </div>
+
+            <div class="lab-grid">
+                <div class="sub-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <h3 style="font-size:15px; margin:0;">WebSocket / Kafka поток</h3>
+                        <span class="pulse-chip" id="ws-status-chip"><span class="pulse-dot"></span>Подключение…</span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
+                        <label class="sr-only" for="ws-filter">Фильтр событий WebSocket</label>
+                        <select id="ws-filter" aria-label="Фильтр событий WebSocket" style="padding:4px 8px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:12px;">
+                            <option value="">Все события</option>
+                            <option value="order_created">order_created</option>
+                            <option value="order_status_changed">order_status_changed</option>
+                        </select>
+                        <button type="button" class="btn-xs" id="ws-reconnect">Переподключить</button>
+                        <button type="button" class="btn-xs" id="ws-clear">Очистить</button>
+                    </div>
+                    <div class="ws-feed" id="ws-live-feed">
+                        <div class="ws-msg" style="color:var(--muted);">Ожидание событий из <code id="ws-endpoint-label">ws://localhost:8000/ws/orders</code>…</div>
+                    </div>
+                </div>
+
+                <div class="sub-card">
+                    <h3 style="font-size:15px; margin-bottom:10px;">Режим сбоев и багов (<code>/chaos</code>)</h3>
+                    <label class="switch-row">
+                        <span><strong>Задержка оплаты 2.5с</strong><small>slow_payment_ms = 2500 (проверка таймаутов)</small></span>
+                        <input type="checkbox" id="chaos-slow">
+                    </label>
+                    <label class="switch-row">
+                        <span><strong>Сбой шлюза оплаты (503)</strong><small>force_payment_503 (ошибка уйдёт в Sentry :9999)</small></span>
+                        <input type="checkbox" id="chaos-503">
+                    </label>
+                    <label class="switch-row">
+                        <span><strong>Баг: любой переход статуса</strong><small>allow_invalid_transition (проверка State Machine)</small></span>
+                        <input type="checkbox" id="chaos-transition">
+                    </label>
+                    <label class="switch-row">
+                        <span><strong>Баг: не сбрасывать кэш Redis</strong><small>skip_cache_invalidation (устаревшие данные в Redis)</small></span>
+                        <input type="checkbox" id="chaos-cache">
+                    </label>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <button type="button" class="btn-xs primary" id="chaos-save">Применить флаги</button>
+                        <button type="button" class="btn-xs" id="chaos-reset">Сбросить всё</button>
+                    </div>
+                    <div class="feedback-banner" id="chaos-feedback" role="status" aria-live="polite" hidden></div>
+                </div>
+
+                <div class="sub-card">
+                    <h3 style="font-size:15px; margin:0 0 10px;">Шпаргалка детектива · Инструменты</h3>
+                    <div class="ref-links">
+                        <div class="ref-link-row">
+                            <span><strong>Swagger / Gateway</strong><br><span style="color:var(--muted); font-size:11px;">Контракты REST и прокси <code>/api</code></span></span>
+                            <span style="display:flex; gap:5px;">
+                                <a class="btn-xs" href="http://localhost:8000/docs" target="_blank" rel="noopener noreferrer">Swagger ↗</a>
+                                <a class="btn-xs" href="http://localhost:8088/api/docs" target="_blank" rel="noopener noreferrer">:8088 ↗</a>
+                            </span>
+                        </div>
+                        <div class="ref-link-row">
+                            <span><strong>GraphQL / Playground</strong><br><span style="color:var(--muted); font-size:11px;">Запросы GraphiQL, SOAP и gRPC</span></span>
+                            <span style="display:flex; gap:5px;">
+                                <a class="btn-xs" href="http://localhost:8001/graphql" target="_blank" rel="noopener noreferrer">GraphiQL ↗</a>
+                                <a class="btn-xs" href="http://localhost:8091" target="_blank" rel="noopener noreferrer">Playground ↗</a>
+                            </span>
+                        </div>
+                        <div class="ref-link-row">
+                            <span><strong>Redis · Kafka · Jaeger · Sentry</strong><br><span style="color:var(--muted); font-size:11px;">Кэш <code>order:{id}</code>, топик <code>order_events</code>, спаны</span></span>
+                            <span style="display:flex; gap:5px;">
+                                <a class="btn-xs" href="http://localhost:8089" target="_blank" rel="noopener noreferrer">Redis ↗</a>
+                                <a class="btn-xs" href="http://localhost:8081" target="_blank" rel="noopener noreferrer">Kafka ↗</a>
+                                <a class="btn-xs" href="http://localhost:16686" target="_blank" rel="noopener noreferrer">Jaeger ↗</a>
+                            </span>
+                        </div>
+                        <div class="ref-link-row">
+                            <span><strong>Гайды и каталог</strong><br><span style="color:var(--muted); font-size:11px;">Маршрут обучения и задания «Проверь себя»</span></span>
+                            <a class="btn-xs primary" href="/docs/README.html">Документация →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <span>QA Kit · Интерактивный тренажёр заказов</span>
+            <div style="display:flex; gap:14px; flex-wrap:wrap;">
+                <a href="/">← На главную портала</a>
+                <a href="/docs/guides/restapi.html">Гайд по REST API</a>
+                <a href="/docs/guides/gateway-mock.html">Gateway / WireMock / Redis</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="/assets/common.js"></script>
+    <script>
+        (function initDedicatedTrainer() {
+            const { getHost, esc, rewriteLocalhostLinks, fetchWithTimeout, checkHealthPulse } = window.QAKitPortal;
+            const host = getHost();
+            const isGateway = window.location.port === "8088";
+            const API = isGateway ? "/api" : `http://${host}:8000`;
+            const MOCK_BASE = isGateway ? "/mock" : `http://${host}:8085`;
+            const WS_URL = isGateway
+                ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/api/ws/orders`
+                : `ws://${host}:8000/ws/orders`;
+            const MISSIONS_KEY = "qa-kit-quest-v3";
+
+            const CHAPTERS = [
+                {
+                    key: "order",
+                    title: "Глава 1: Особая посылка",
+                    targetSection: "#shop",
+                    desc: "Соберите корзину минимум из 2 товаров разных категорий, укажите город доставки и оформите POST /orders (расчёт через WireMock).",
+                    hint: "🕵️ Глава 1: добавьте 2+ товара из разных категорий и оставьте город доставки (например, Kazan или Moscow).",
+                },
+                {
+                    key: "decline_and_pay",
+                    title: "Глава 2: Ловушка оплаты (402 → 200)",
+                    targetSection: "#orders",
+                    desc: "Выберите заказ в статусе created, поймайте отказ 402 картой 0000, а затем оплатите этот же заказ картой 4242 (200 OK).",
+                    hint: "🕵️ Глава 2: выберите заказ created, оплатите картой 0000 (402), затем этот же заказ картой 4242 (200).",
+                },
+                {
+                    key: "cache",
+                    title: "Глава 3: Призрак в кэше Redis",
+                    targetSection: "#orders",
+                    desc: "Нажмите «Кэш» на одном заказе дважды, чтобы увидеть X-Cache: MISS → X-Cache: HIT (и проверьте ключ в Redis UI).",
+                    hint: "🕵️ Глава 3: нажмите «Кэш» на одном заказе 2 раза подряд: MISS → HIT.",
+                },
+                {
+                    key: "chaos",
+                    title: "Глава 4: Диверсия в режиме сбоев",
+                    targetSection: "#chaos-quests",
+                    desc: "Включите флаг в /chaos, поймайте реальный эффект (503, задержку, невалидный переход или stale cache) и затем сбросьте /chaos.",
+                    hint: "🕵️ Глава 4: включите флаг, воспроизведите сбой и нажмите «Сбросить всё».",
+                },
+                {
+                    key: "deliver",
+                    title: "Глава 5: Экспресс-доставка и Kafka",
+                    targetSection: "#orders",
+                    desc: "Проведите оплаченный заказ без /chaos по цепочке paid → shipped → delivered и убедитесь в событии order_status_changed.",
+                    hint: "🕵️ Глава 5: выполните «Отгрузить» и «Доставить» для оплаченного заказа.",
+                },
+            ];
+
+            const RANKS = [
+                "🕵️ Стажёр QA",
+                "🔎 Junior QA",
+                "🛡️ Middle QA",
+                "🎯 QA Detective",
+                "🧩 Lead Investigator",
+                "🏆 Senior Bug Hunter",
+            ];
+
+            const CAT_META = {
+                electronics: {
+                    label: "Электроника",
+                    img: "/assets/img/cat-electronics.jpg",
+                    titles: ["Смарт-часы QA Pulse", "Наушники Debug Air", "Смартфон Neo Test", "Планшет SpecPad"],
+                    desc: "Гаджеты для проверки корзины, доставки и статусов оплаты.",
+                },
+                books: {
+                    label: "Книги",
+                    img: "/assets/img/cat-books.jpg",
+                    titles: ["Справочник API Testing", "Искусство поиска багов", "Автотесты без боли", "Микросервисы и Kafka"],
+                    desc: "Профильная литература QA для сборки тестового комплекта.",
+                },
+                clothes: {
+                    label: "Одежда и мерч",
+                    img: "/assets/img/cat-clothes.jpg",
+                    titles: ["Худи Bug Hunter", "Свитшот Green Build", "Кепка Sprint Master", "Футболка 200 OK"],
+                    desc: "Фирменный мерч команды тестирования с доставкой QA Express.",
+                },
+                sport: {
+                    label: "Спорт и драйв",
+                    img: "/assets/img/cat-sport.jpg",
+                    titles: ["Кроссовки Agile Run", "Бутылка SLA 750 мл", "Гиря Load Test", "Трекер Uptime Fit"],
+                    desc: "Инвентарь для нагрузочных тренировок и быстрых релизов.",
+                },
+                home: {
+                    label: "Для дома",
+                    img: "/assets/img/cat-home.jpg",
+                    titles: ["Лампа Night Deploy", "Кружка Hotfix Mug", "Суккулент Zen QA", "Плед Zero Downtime"],
+                    desc: "Уютные вещи для комфортной отладки и дежурств.",
+                },
+            };
+
+            function getCatMeta(cat) {
+                const key = (cat || "").toLowerCase();
+                return CAT_META[key] || {
+                    label: cat || "Каталог",
+                    img: "/assets/img/cat-home.jpg",
+                    titles: ["Набор QA-стенда"],
+                    desc: "Товар из базы данных PostgreSQL для проверки заказов.",
+                };
+            }
+
+            function decorateProduct(p) {
+                const meta = getCatMeta(p.category);
+                const idx = Math.abs(Number(p.id || 0)) % meta.titles.length;
+                const sticker = p.id % 7 === 0
+                    ? { text: "Хит стенда", cls: "hot" }
+                    : p.id % 5 === 0
+                        ? { text: "Квест-выбор", cls: "quest" }
+                        : null;
+                return {
+                    ...p,
+                    displayCategory: meta.label,
+                    displayImg: meta.img,
+                    displayTitle: `${meta.titles[idx]} #${p.id}`,
+                    displayDesc: meta.desc,
+                    sticker,
+                };
+            }
+
+            rewriteLocalhostLinks(document);
+
+            let customersList = [];
+            let productsList = [];
+            let productsMap = new Map();
+            let ordersList = [];
+            let selectedOrder = null;
+            let selectedProductCat = "all";
+            let selectedOrderStatus = "";
+            let ordersPage = 1;
+            let ordersTotalPages = 1;
+            let cart = [];
+            let cacheHits = 0;
+            let cacheMisses = 0;
+            let latencies = [];
+            let wsEvents = [];
+            let wsSocket = null;
+            let lastCurl = `curl ${API}/orders`;
+            let chaosState = {};
+            let missions = {};
+            let emptyOrderArmed = false;
+            const shippingCache = new Map();
+            let shippingAbortController = null;
+            let shippingDebounceTimer = 0;
+
+            try {
+                missions = JSON.parse(localStorage.getItem(MISSIONS_KEY) || "{}");
+            } catch {
+                missions = {};
+            }
+
+            function curlQuote(value) {
+                return `'${String(value ?? "").replace(/'/g, "'\\''")}'`;
+            }
+
+            function showFeedback(id, text, kind = "") {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!text) {
+                    el.hidden = true;
+                    el.textContent = "";
+                    el.className = "feedback-banner";
+                    return;
+                }
+                el.hidden = false;
+                el.textContent = text;
+                el.className = `feedback-banner${kind ? ` ${kind}` : ""}`;
+            }
+
+            async function withBusyButton(button, busyText, task) {
+                if (!button) return task();
+                const prevText = button.textContent;
+                button.disabled = true;
+                if (busyText) button.textContent = busyText;
+                try {
+                    return await task();
+                } finally {
+                    button.disabled = false;
+                    button.textContent = prevText;
+                }
+            }
+
+            function saveMissions() {
+                try { localStorage.setItem(MISSIONS_KEY, JSON.stringify(missions)); } catch {}
+            }
+
+            function showQuestToast(text) {
+                const toast = document.getElementById("quest-toast");
+                document.getElementById("quest-toast-text").textContent = text;
+                toast.hidden = false;
+            }
+
+            function completeMission(key) {
+                if (missions[key]) return;
+                missions[key] = true;
+                saveMissions();
+                const chapter = CHAPTERS.find((c) => c.key === key);
+                renderMissions();
+                const doneCount = CHAPTERS.filter((c) => missions[c.key]).length;
+                if (doneCount === CHAPTERS.length) {
+                    showQuestToast("🎉 Дело №402 раскрыто! Все 5 глав пройдены — 500/500 XP · Ранг: Senior Bug Hunter!");
+                } else if (chapter) {
+                    showQuestToast(`✅ ${chapter.title} пройдена! +100 XP · Текущий ранг: ${RANKS[doneCount]}`);
+                }
+            }
+
+            function renderMissions() {
+                const done = CHAPTERS.filter((c) => Boolean(missions[c.key])).length;
+                const xp = done * 100;
+                const pct = Math.round((done / CHAPTERS.length) * 100);
+                document.getElementById("kpi-missions").textContent = String(done);
+                document.getElementById("quest-xp").textContent = String(xp);
+                document.getElementById("quest-xp-bar").style.width = `${pct}%`;
+                document.getElementById("quest-rank-badge").textContent = RANKS[Math.min(done, RANKS.length - 1)];
+
+                const activeIdx = CHAPTERS.findIndex((c) => !missions[c.key]);
+                const pillsWrap = document.getElementById("quest-chapter-pills");
+                pillsWrap.innerHTML = CHAPTERS.map((ch, idx) => {
+                    const isDone = Boolean(missions[ch.key]);
+                    const isActive = idx === activeIdx;
+                    return `<button type="button" class="chapter-pill ${isDone ? "done" : isActive ? "active" : ""}" data-chapter-target="${ch.targetSection}" title="${esc(ch.title)}">${isDone ? "✅" : isActive ? "▶" : "○"} Глава ${idx + 1}</button>`;
+                }).join("");
+                pillsWrap.querySelectorAll("[data-chapter-target]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const target = document.querySelector(btn.dataset.chapterTarget);
+                        if (target) target.scrollIntoView({ behavior: "smooth" });
+                    });
+                });
+
+                const titleEl = document.getElementById("quest-active-title");
+                const descEl = document.getElementById("quest-active-desc");
+                const hintEl = document.getElementById("shop-quest-hint");
+                const autofillBtn = document.getElementById("quest-autofill");
+                const autofillLabels = {
+                    order: "✨ Собрать корзину для главы 1",
+                    decline_and_pay: "💳 Выбрать заказ created (0000)",
+                    cache: "⚡ Перейти к проверке кэша",
+                    chaos: "🧪 Перейти к режиму /chaos",
+                    deliver: "🚚 Выбрать оплаченный заказ",
+                };
+
+                if (activeIdx === -1) {
+                    titleEl.textContent = "🏆 Все главы «Дела №402» завершены!";
+                    descEl.textContent = "Вы проверили весь цикл: заказ с доставкой, отказ 402 и оплату 200, Redis HIT, сбои /chaos и доставку до Kafka/WS. Можете продолжать в свободном режиме или сбросить прогресс.";
+                    if (hintEl) hintEl.hidden = true;
+                    if (autofillBtn) autofillBtn.textContent = "🛍️ Свободный режим (к витрине)";
+                } else {
+                    const active = CHAPTERS[activeIdx];
+                    titleEl.textContent = active.title;
+                    let extra = "";
+                    if (active.key === "decline_and_pay") {
+                        extra = missions._declinedOrderId
+                            ? ` (Отказ 402 зафиксирован на заказе #${missions._declinedOrderId} — оплатите его картой 4242)`
+                            : " (Шаг 1: поймайте отказ 402 картой 0000)";
+                    } else if (active.key === "cache") {
+                        extra = missions._cacheMissOrderId
+                            ? ` (MISS зафиксирован на заказе #${missions._cacheMissOrderId} — нажмите «Кэш» ещё раз)`
+                            : " (Шаг 1: получите X-Cache: MISS на заказе)";
+                    } else if (active.key === "chaos") {
+                        const s1 = missions._chaosArmed ? "✅" : "○";
+                        const s2 = missions._chaosObserved ? "✅" : "○";
+                        extra = ` (Прогресс: флаг ${s1} · эффект ${s2} · сброс ○)`;
+                    }
+                    descEl.textContent = active.desc + extra;
+                    if (hintEl) {
+                        hintEl.hidden = active.key !== "order";
+                        hintEl.textContent = active.hint;
+                    }
+                    if (autofillBtn) autofillBtn.textContent = autofillLabels[active.key] || "✨ Подготовить шаг";
+                }
+            }
+
+            function highlightArchitecture(nodeIds, traceText, isWarn = false) {
+                document.querySelectorAll(".arch-node").forEach((n) => n.classList.remove("active", "warn"));
+                for (const id of nodeIds) {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add(isWarn ? "warn" : "active");
+                }
+                if (traceText) {
+                    document.getElementById("arch-trace-text").textContent = traceText;
+                }
+                clearTimeout(highlightArchitecture._timer);
+                highlightArchitecture._timer = setTimeout(() => {
+                    document.querySelectorAll(".arch-node").forEach((n) => n.classList.remove("active", "warn"));
+                }, 2200);
+            }
+
+            function recordLatency(ms, status) {
+                latencies.push({ ms, status });
+                if (latencies.length > 14) latencies.shift();
+                document.getElementById("kpi-last-latency").textContent = `${ms} мс`;
+                const avg = Math.round(latencies.reduce((s, x) => s + x.ms, 0) / latencies.length);
+                document.getElementById("latency-avg-pill").textContent = `ср.: ${avg} мс`;
+                renderLatencySparkline();
+            }
+
+            function renderLatencySparkline() {
+                const svg = document.getElementById("latency-sparkline");
+                if (!latencies.length) return;
+                const w = 320;
+                const h = 74;
+                const padX = 16;
+                const padY = 14;
+                const maxMs = Math.max(50, ...latencies.map((x) => x.ms));
+                const step = latencies.length > 1 ? (w - padX * 2) / (latencies.length - 1) : 0;
+
+                const pts = latencies.map((item, idx) => {
+                    const x = latencies.length === 1 ? w / 2 : padX + idx * step;
+                    const y = h - padY - ((item.ms / maxMs) * (h - padY * 2));
+                    return { x, y, ...item };
+                });
+
+                const linePoints = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+                const dots = pts.map((p) => {
+                    const color = p.status >= 500 ? "#dc2626" : p.status >= 400 ? "#d97706" : "#176957";
+                    return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${color}"><title>${p.ms} мс (HTTP ${p.status})</title></circle>`;
+                }).join("");
+
+                svg.innerHTML = `
+                    <rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="#ffffff" stroke="#dce5e1" />
+                    <polyline fill="none" stroke="#176957" stroke-width="2" points="${linePoints}" />
+                    ${dots}
+                `;
+            }
+
+            async function apiFetch(path, options = {}) {
+                const url = `${API}${path}`;
+                const method = (options.method || "GET").toUpperCase();
+                const t0 = performance.now();
+                let res;
+                try {
+                    res = await fetchWithTimeout(url, { ...options, timeoutMs: options.timeoutMs || 15000 });
+                } catch (err) {
+                    const ms = Math.max(1, Math.round(performance.now() - t0));
+                    recordLatency(ms, 0);
+                    throw err;
+                }
+                const ms = Math.max(1, Math.round(performance.now() - t0));
+                recordLatency(ms, res.status);
+
+                const xCache = res.headers.get("X-Cache");
+                if (xCache === "HIT") cacheHits += 1;
+                if (xCache === "MISS") cacheMisses += 1;
+                document.getElementById("kpi-cache-ratio").textContent = `${cacheHits} / ${cacheMisses}`;
+
+                if (xCache) {
+                    document.getElementById("cache-badge").textContent = `X-Cache: ${xCache}`;
+                    document.getElementById("svg-redis-sub").textContent = `X-Cache: ${xCache}`;
+                }
+
+                const text = await res.text();
+                let data = null;
+                try { data = JSON.parse(text); } catch { data = text; }
+
+                const curlParts = [`curl -i -X ${method} ${curlQuote(url)}`];
+                if (options.headers && options.headers["Content-Type"]) {
+                    curlParts.push(`-H ${curlQuote(`Content-Type: ${options.headers["Content-Type"]}`)}`);
+                }
+                if (options.body) {
+                    curlParts.push(`-d ${curlQuote(options.body)}`);
+                }
+                lastCurl = curlParts.join(" \\\n  ");
+                document.getElementById("http-meta").textContent = `${method} ${path} · HTTP ${res.status} · ${ms} мс${xCache ? ` · X-Cache=${xCache}` : ""}`;
+                document.getElementById("http-curl-box").textContent = lastCurl;
+                document.getElementById("http-resp-box").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+
+                return { res, data, ms, xCache };
+            }
+
+            function categoryIconSvg(cat) {
+                const key = (cat || "").toLowerCase();
+                if (key.includes("электрон") || key.includes("elec") || key.includes("tech")) {
+                    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>`;
+                }
+                if (key.includes("книг") || key.includes("book")) {
+                    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
+                }
+                return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`;
+            }
+
+            async function loadCatalog() {
+                try {
+                    const [cRes, pRes] = await Promise.all([
+                        fetchWithTimeout(`${API}/customers?page=1&per_page=100`, { timeoutMs: 10000 }),
+                        fetchWithTimeout(`${API}/products?page=1&per_page=200`, { timeoutMs: 10000 }),
+                    ]);
+                    if (!cRes.ok || !pRes.ok) {
+                        throw new Error(`HTTP ${!cRes.ok ? cRes.status : pRes.status} при загрузке каталога`);
+                    }
+                    const cData = await cRes.json();
+                    const pData = await pRes.json();
+                    customersList = Array.isArray(cData) ? cData : [];
+                    productsList = Array.isArray(pData) ? pData : [];
+
+                    const totalProdPages = Math.min(10, Number(pRes.headers.get("X-Total-Pages") || 1));
+                    if (totalProdPages > 1) {
+                        const restPages = await Promise.all(
+                            Array.from({ length: totalProdPages - 1 }, (_, i) =>
+                                fetchWithTimeout(`${API}/products?page=${i + 2}&per_page=200`, { timeoutMs: 10000 })
+                                    .then((r) => (r.ok ? r.json() : []))
+                            )
+                        );
+                        for (const extra of restPages) {
+                            if (Array.isArray(extra)) productsList.push(...extra);
+                        }
+                    }
+
+                    productsMap = new Map(productsList.map((p) => [p.id, p]));
+
+                    const cSel = document.getElementById("shop-customer");
+                    cSel.innerHTML = customersList.map((c) => `<option value="${c.id}">${esc(c.name)} (${esc(c.city)})</option>`).join("");
+                    updateCustomerMeta();
+
+                    const cats = ["all", ...new Set(productsList.map((p) => p.category).filter(Boolean))];
+                    const pillsWrap = document.getElementById("category-pills");
+                    pillsWrap.innerHTML = cats.map((cat) => (
+                        `<button type="button" class="pill-btn" data-cat="${esc(cat)}" aria-pressed="${cat === selectedProductCat}">${cat === "all" ? "Все" : esc(getCatMeta(cat).label)}</button>`
+                    )).join("");
+                    pillsWrap.querySelectorAll("[data-cat]").forEach((btn) => {
+                        btn.addEventListener("click", () => {
+                            selectedProductCat = btn.dataset.cat;
+                            pillsWrap.querySelectorAll("[data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+                            renderProducts();
+                        });
+                    });
+
+                    renderProducts();
+                    showFeedback("shop-feedback", "");
+                } catch (err) {
+                    document.getElementById("products-grid").innerHTML = `<p style="color:#b91c1c">Ошибка загрузки каталога: ${esc(err.message)}</p>`;
+                    showFeedback("shop-feedback", `Не удалось загрузить каталог: ${err.message}`, "error");
+                }
+            }
+
+            function updateCustomerMeta() {
+                const cid = Number(document.getElementById("shop-customer").value || 0);
+                const cust = customersList.find((c) => c.id === cid);
+                const meta = document.getElementById("customer-meta");
+                if (!cust) { meta.innerHTML = ""; return; }
+                meta.innerHTML = `<span class="tag-mini">Сегмент: ${esc(cust.segment)}</span><span class="tag-mini">${esc(cust.email)}</span>`;
+                document.getElementById("shop-city").value = cust.city || "Moscow";
+                renderCart();
+            }
+
+            function renderProducts() {
+                const q = document.getElementById("product-search").value.trim().toLowerCase();
+                const filtered = productsList.map(decorateProduct).filter((p) => {
+                    const okCat = selectedProductCat === "all" || p.category === selectedProductCat;
+                    const okQ = !q
+                        || p.displayTitle.toLowerCase().includes(q)
+                        || p.title.toLowerCase().includes(q)
+                        || p.displayCategory.toLowerCase().includes(q)
+                        || (p.sku || "").toLowerCase().includes(q);
+                    return okCat && okQ;
+                });
+                document.getElementById("catalog-count-pill").textContent = `Товаров: ${filtered.length} из ${productsList.length}`;
+                const grid = document.getElementById("products-grid");
+                if (!filtered.length) {
+                    grid.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Ничего не найдено по фильтру.</p>`;
+                    return;
+                }
+                grid.innerHTML = filtered.map((p) => `
+                    <article class="product-card" data-card-pid="${p.id}">
+                        <div class="product-cover-wrap">
+                            <img class="product-cover" src="${esc(p.displayImg)}" width="640" height="360" alt="${esc(p.displayCategory)}" loading="lazy">
+                            ${p.sticker ? `<span class="product-sticker ${p.sticker.cls}">${esc(p.sticker.text)}</span>` : ""}
+                        </div>
+                        <div class="product-body">
+                            <div class="product-top">
+                                <span class="product-cat-pill">${esc(p.displayCategory)}</span>
+                                <span class="sku-tag">${esc(p.sku)}</span>
+                            </div>
+                            <div class="product-title">${esc(p.displayTitle)}</div>
+                            <div class="product-alias">БД: ${esc(p.title)} · ${esc(p.sku)}</div>
+                            <div class="product-desc">${esc(p.displayDesc)}</div>
+                            <div class="product-foot" style="margin-top:auto; padding-top:4px;">
+                                <span class="product-price">${Number(p.price).toFixed(2)} RUB</span>
+                                <button type="button" class="btn-xs primary" data-add-pid="${p.id}">+ В корзину</button>
+                            </div>
+                        </div>
+                    </article>
+                `).join("");
+                grid.querySelectorAll("[data-add-pid]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        addToCart(Number(btn.dataset.addPid));
+                        const card = btn.closest(".product-card");
+                        if (card) {
+                            card.classList.remove("pop-added");
+                            void card.offsetWidth;
+                            card.classList.add("pop-added");
+                        }
+                    });
+                });
+            }
+
+            function addToCart(pid) {
+                const existing = cart.find((item) => item.product_id === pid);
+                if (existing) existing.quantity += 1;
+                else cart.push({ product_id: pid, quantity: 1 });
+                emptyOrderArmed = false;
+                showFeedback("shop-feedback", "");
+                renderCart();
+            }
+
+            function scheduleShippingQuote(city) {
+                const key = city.trim().toLowerCase();
+                if (!key || shippingCache.has(key)) return;
+                clearTimeout(shippingDebounceTimer);
+                shippingDebounceTimer = setTimeout(() => {
+                    fetchShippingQuote(city.trim());
+                }, 220);
+            }
+
+            async function fetchShippingQuote(city) {
+                const key = city.trim().toLowerCase();
+                if (!key) return;
+                if (shippingAbortController) {
+                    shippingAbortController.abort();
+                }
+                const controller = new AbortController();
+                shippingAbortController = controller;
+                const timer = setTimeout(() => controller.abort(), 5000);
+                try {
+                    const url = `${MOCK_BASE}/shipping/quote?city=${encodeURIComponent(city.trim())}`;
+                    const res = await fetch(url, { signal: controller.signal });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const quote = await res.json();
+                    shippingCache.set(key, {
+                        ok: true,
+                        carrier: quote.carrier || "QA Express",
+                        eta_days: quote.eta_days ?? "?",
+                        cost: Number(quote.cost ?? 0),
+                        currency: quote.currency || "RUB",
+                    });
+                } catch (err) {
+                    if (err && err.name === "AbortError" && shippingAbortController !== controller) {
+                        return;
+                    }
+                    shippingCache.set(key, {
+                        ok: false,
+                        error: err?.message || "WireMock недоступен",
+                    });
+                } finally {
+                    clearTimeout(timer);
+                    if (shippingAbortController === controller) {
+                        shippingAbortController = null;
+                    }
+                }
+                renderCart();
+            }
+
+            function renderCart() {
+                const ul = document.getElementById("shop-cart");
+                let itemsTotal = 0;
+                if (!cart.length) {
+                    ul.innerHTML = `<li style="color:var(--muted); justify-content:center;">Добавьте товары с витрины слева</li>`;
+                } else {
+                    ul.innerHTML = cart.map((item, idx) => {
+                        const prod = productsMap.get(item.product_id);
+                        const price = prod ? Number(prod.price) : 0;
+                        itemsTotal += price * item.quantity;
+                        const title = prod ? decorateProduct(prod).displayTitle : `#${item.product_id}`;
+                        return `<li>
+                            <span><strong>${esc(title)}</strong><br><span style="color:var(--muted)">${(price * item.quantity).toFixed(2)} RUB</span></span>
+                            <span class="cart-qty">
+                                <button type="button" class="btn-xs" data-dec="${idx}" aria-label="Уменьшить количество ${esc(title)}">−</button>
+                                <strong>${item.quantity}</strong>
+                                <button type="button" class="btn-xs" data-inc="${idx}" aria-label="Увеличить количество ${esc(title)}">+</button>
+                                <button type="button" class="btn-xs danger" data-rm="${idx}" aria-label="Удалить ${esc(title)} из корзины">✕</button>
+                            </span>
+                        </li>`;
+                    }).join("");
+                }
+                const city = document.getElementById("shop-city").value.trim();
+                const shippingMetaEl = document.getElementById("sum-shipping-meta");
+                let shipping = 0;
+                if (!cart.length || !city) {
+                    shippingMetaEl.textContent = !cart.length
+                        ? "Добавьте товары для расчёта доставки"
+                        : "Без доставки (город не указан)";
+                    document.getElementById("sum-shipping").textContent = "0.00 RUB";
+                } else {
+                    const key = city.toLowerCase();
+                    const cached = shippingCache.get(key);
+                    if (!cached) {
+                        shippingMetaEl.textContent = `Запрос к WireMock для «${city}»…`;
+                        document.getElementById("sum-shipping").textContent = "расчёт…";
+                        scheduleShippingQuote(city);
+                    } else if (!cached.ok) {
+                        shippingMetaEl.textContent = `WireMock недоступен (${cached.error}); итого без предрасчёта`;
+                        document.getElementById("sum-shipping").textContent = "— RUB";
+                    } else {
+                        shipping = cached.cost;
+                        document.getElementById("sum-shipping").textContent = `${shipping.toFixed(2)} ${cached.currency}`;
+                        shippingMetaEl.textContent = `${cached.carrier} · срок: ${cached.eta_days} дн.`;
+                    }
+                }
+                document.getElementById("sum-items").textContent = `${itemsTotal.toFixed(2)} RUB`;
+                document.getElementById("sum-total").textContent = `${(itemsTotal + shipping).toFixed(2)} RUB`;
+
+                ul.querySelectorAll("[data-dec]").forEach((b) => b.addEventListener("click", () => {
+                    const i = Number(b.dataset.dec);
+                    if (cart[i].quantity > 1) cart[i].quantity -= 1;
+                    else cart.splice(i, 1);
+                    renderCart();
+                }));
+                ul.querySelectorAll("[data-inc]").forEach((b) => b.addEventListener("click", () => {
+                    cart[Number(b.dataset.inc)].quantity += 1;
+                    renderCart();
+                }));
+                ul.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => {
+                    cart.splice(Number(b.dataset.rm), 1);
+                    renderCart();
+                }));
+            }
+
+            async function createOrder() {
+                const createBtn = document.getElementById("shop-create");
+                const hadItems = cart.length > 0;
+                if (!hadItems && !emptyOrderArmed) {
+                    emptyOrderArmed = true;
+                    showFeedback("shop-feedback", "Корзина пуста: заказ создастся на сумму 0.00 RUB. Добавьте товары или нажмите «Оформить заказ» ещё раз для подтверждения.", "warn");
+                    return;
+                }
+                emptyOrderArmed = false;
+                const cid = Number(document.getElementById("shop-customer").value || 0) || null;
+                const cust = customersList.find((c) => c.id === cid);
+                const city = document.getElementById("shop-city").value.trim() || null;
+                const payload = {
+                    customer: cust ? cust.name : "QA Learner",
+                    customer_id: cid,
+                    city,
+                    comment: document.getElementById("shop-comment").value.trim() || null,
+                    items: cart,
+                };
+                showFeedback("shop-feedback", "");
+                await withBusyButton(createBtn, "Оформление заказа…", async () => {
+                    try {
+                        const { res, data } = await apiFetch("/orders", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                        });
+                        if (!res.ok) {
+                            const detail = data?.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `HTTP ${res.status}`;
+                            highlightArchitecture(["node-browser", "node-api", "node-sentry"], `POST /orders -> HTTP ${res.status}`, true);
+                            showFeedback("shop-feedback", `Ошибка создания заказа (HTTP ${res.status}): ${detail}`, "error");
+                            return;
+                        }
+                        const nodes = ["node-browser", "node-api", "node-pg", "node-kafka", "node-ws", "node-jaeger"];
+                        if (hadItems && city) nodes.push("node-mock");
+                        highlightArchitecture(nodes, `Создан заказ #${data.id} · Событие отправлено в Kafka и WebSocket`);
+                        showFeedback("shop-feedback", `Заказ #${data.id} создан (${data.total_amount} ${data.currency || "RUB"}).`, "ok");
+                        const uniqueCats = new Set(payload.items.map((it) => productsMap.get(it.product_id)?.category).filter(Boolean));
+                        if (hadItems && city && uniqueCats.size >= 2) {
+                            completeMission("order");
+                        } else if (hadItems && !missions.order) {
+                            showFeedback("shop-feedback", `Заказ #${data.id} создан (${data.total_amount} ${data.currency || "RUB"}). Для Главы 1 квеста добавьте 2+ товара из разных категорий и город!`, "warn");
+                        }
+                        cart = [];
+                        renderCart();
+                        ordersPage = 1;
+                        await loadOrders(data.id);
+                    } catch (err) {
+                        highlightArchitecture(["node-browser", "node-api"], `Ошибка создания заказа: ${err.message}`, true);
+                        showFeedback("shop-feedback", `Ошибка создания заказа: ${err.message}`, "error");
+                    }
+                });
+            }
+
+            async function loadOrders(selectId = null) {
+                const tbody = document.getElementById("orders-tbody");
+                try {
+                    const qs = new URLSearchParams({ page: String(ordersPage), per_page: "8" });
+                    if (selectedOrderStatus) qs.set("status", selectedOrderStatus);
+                    const { res, data } = await apiFetch(`/orders?${qs.toString()}`);
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    ordersList = Array.isArray(data) ? data : [];
+                    const totalCount = res.headers.get("X-Total-Count") || String(ordersList.length);
+                    ordersTotalPages = Math.max(1, Number(res.headers.get("X-Total-Pages") || 1));
+                    document.getElementById("kpi-total-orders").textContent = totalCount;
+                    document.getElementById("orders-page-info").textContent = `Страница ${ordersPage} из ${ordersTotalPages} (всего: ${totalCount})`;
+                    document.getElementById("orders-prev").disabled = ordersPage <= 1;
+                    document.getElementById("orders-next").disabled = ordersPage >= ordersTotalPages;
+
+                    renderStatusBars();
+
+                    if (!ordersList.length) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Заказов по выбранному фильтру нет.</td></tr>`;
+                        return;
+                    }
+
+                    const targetId = selectId || (selectedOrder && ordersList.find((o) => o.id === selectedOrder.id)?.id) || ordersList[0].id;
+                    tbody.innerHTML = ordersList.map((o) => {
+                        const isSel = o.id === targetId;
+                        const itemsCnt = (o.items || []).length;
+                        const pays = (o.payments || []).map((p) => p.status).join(", ") || "—";
+                        const quickBtns = [`<button type="button" class="btn-xs" data-op="cache" data-id="${o.id}">Кэш</button>`];
+                        if (o.status === "created") {
+                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="pay" data-id="${o.id}">Оплатить</button>`);
+                        } else if (o.status === "paid") {
+                            quickBtns.push(`<button type="button" class="btn-xs" data-op="ship" data-id="${o.id}">Отгрузить</button>`);
+                        } else if (o.status === "shipped") {
+                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="deliver" data-id="${o.id}">Доставить</button>`);
+                        }
+                        return `<tr class="${isSel ? "selected" : ""}" data-select-id="${o.id}" tabindex="0" aria-label="Выбрать заказ #${o.id}">
+                            <td><strong>#${o.id}</strong></td>
+                            <td>${esc(o.customer)}</td>
+                            <td>${o.total_amount} ${esc(o.currency)}</td>
+                            <td><span class="st-badge st-${esc(o.status)}">${esc(o.status)}</span></td>
+                            <td>позиций: ${itemsCnt}<br><span style="color:var(--muted); font-size:11px;">платежи: ${esc(pays)}</span></td>
+                            <td><div class="act-row">${quickBtns.join("")}</div></td>
+                        </tr>`;
+                    }).join("");
+
+                    tbody.querySelectorAll("tr[data-select-id]").forEach((tr) => {
+                        const pickRow = () => {
+                            const id = Number(tr.dataset.selectId);
+                            const found = ordersList.find((o) => o.id === id);
+                            if (found) selectOrder(found);
+                        };
+                        tr.addEventListener("click", (ev) => {
+                            if (ev.target.closest("button")) return;
+                            pickRow();
+                        });
+                        tr.addEventListener("keydown", (ev) => {
+                            if (ev.target.closest("button")) return;
+                            if (ev.key === "Enter" || ev.key === " ") {
+                                ev.preventDefault();
+                                pickRow();
+                            }
+                        });
+                    });
+                    tbody.querySelectorAll("[data-op]").forEach((btn) => {
+                        btn.addEventListener("click", () => handleOrderAction(btn.dataset.op, Number(btn.dataset.id), btn));
+                    });
+
+                    const chosen = ordersList.find((o) => o.id === targetId);
+                    if (chosen) selectOrder(chosen);
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="color:#b91c1c">Ошибка загрузки заказов: ${esc(err.message)}</td></tr>`;
+                }
+            }
+
+            function renderStatusBars() {
+                const counts = { created: 0, paid: 0, shipped: 0, delivered: 0, cancelled: 0 };
+                const colors = { created: "#0284c7", paid: "#16a34a", shipped: "#d97706", delivered: "#065f46", cancelled: "#dc2626" };
+                for (const o of ordersList) {
+                    if (counts[o.status] !== undefined) counts[o.status] += 1;
+                }
+                const maxVal = Math.max(1, ...Object.values(counts));
+                document.getElementById("status-chart-bars").innerHTML = Object.entries(counts).map(([st, cnt]) => `
+                    <div class="stat-bar-row">
+                        <span class="st-badge st-${st}" style="text-align:center;">${st}</span>
+                        <div class="stat-track"><div class="stat-fill" style="width:${Math.round((cnt / maxVal) * 100)}%; background:${colors[st]};"></div></div>
+                        <strong style="text-align:right;">${cnt}</strong>
+                    </div>
+                `).join("");
+            }
+
+            function selectOrder(order) {
+                selectedOrder = order;
+                document.querySelectorAll("#orders-tbody tr").forEach((tr) => {
+                    tr.classList.toggle("selected", Number(tr.dataset.selectId) === order.id);
+                });
+                document.getElementById("insp-title").textContent = `Заказ #${order.id} · ${order.customer}`;
+                const badge = document.getElementById("insp-status-badge");
+                badge.className = `st-badge st-${order.status}`;
+                badge.textContent = order.status;
+
+                updateFsmDiagram(order.status);
+                renderInspectorDetails(order);
+                loadOrderEvents(order.id);
+            }
+
+            function updateFsmDiagram(status) {
+                const allowed = {
+                    created: ["paid", "cancelled"],
+                    paid: ["shipped", "cancelled"],
+                    shipped: ["delivered"],
+                    delivered: [],
+                    cancelled: [],
+                }[status] || [];
+
+                document.querySelectorAll(".fsm-node").forEach((node) => {
+                    const target = node.dataset.fsm;
+                    node.classList.remove("current", "allowed", "blocked");
+                    if (target === status) node.classList.add("current");
+                    else if (allowed.includes(target) || chaosState.allow_invalid_transition) node.classList.add("allowed");
+                    else node.classList.add("blocked");
+                });
+
+                document.getElementById("fsm-hint").textContent = chaosState.allow_invalid_transition
+                    ? "ВНИМАНИЕ: включён баг-флаг разрешающий любые переходы!"
+                    : `Допустимые переходы: ${allowed.length ? allowed.join(", ") : "конечный статус"}`;
+            }
+
+            function renderInspectorDetails(order) {
+                const itemsHtml = (order.items || []).length
+                    ? `<ul style="margin:6px 0; padding-left:18px;">${order.items.map((it) => {
+                        const prod = productsMap.get(it.product_id);
+                        const name = prod ? decorateProduct(prod).displayTitle : `Товар #${it.product_id}`;
+                        return `<li>${esc(name)} × ${it.quantity} (${it.unit_price} RUB)</li>`;
+                    }).join("")}</ul>`
+                    : `<p style="margin:4px 0; color:var(--muted);">Позиции не добавлены (быстрый заказ).</p>`;
+
+                const paysHtml = (order.payments || []).length
+                    ? `<ul style="margin:6px 0; padding-left:18px;">${order.payments.map((p) => (
+                        `<li>Платёж #${p.id}: <strong>${esc(p.status)}</strong> · ${p.amount} RUB (${esc(p.method)})</li>`
+                    )).join("")}</ul>`
+                    : `<p style="margin:4px 0; color:var(--muted);">Попыток оплаты пока нет.</p>`;
+
+                const invalidOp = order.status === "created" ? "deliver" : "pay";
+                const invalidLabel = order.status === "created" ? "Тест 400: Доставить сразу" : "Тест 400: Повторно оплатить";
+                const allowedMap = {
+                    created: ["pay", "cancel"],
+                    paid: ["ship", "cancel"],
+                    shipped: ["deliver"],
+                    delivered: [],
+                    cancelled: [],
+                };
+                const allowedOps = chaosState.allow_invalid_transition
+                    ? ["pay", "ship", "deliver", "cancel"]
+                    : (allowedMap[order.status] || []);
+                const opTitle = (op) => allowedOps.includes(op)
+                    ? ""
+                    : ` title="Недопустимо из статуса ${esc(order.status)} (нажмите для проверки HTTP 400)"`;
+                const opClass = (op, base) => `${base}${allowedOps.includes(op) ? "" : " muted-op"}`;
+
+                document.getElementById("insp-details-body").innerHTML = `
+                    <div style="display:grid; gap:6px; color:var(--ink);">
+                        <div><strong>Сумма:</strong> ${order.total_amount} ${esc(order.currency)}</div>
+                        <div><strong>Комментарий:</strong> ${esc(order.comment || "—")}</div>
+                        <div><strong>Состав заказа:</strong>${itemsHtml}</div>
+                        <div><strong>Платежи:</strong>${paysHtml}</div>
+                    </div>
+                    <div class="act-row" style="margin-top:12px;">
+                        <button type="button" class="btn-xs" data-insp-op="cache">Проверить кэш GET</button>
+                        <button type="button" class="${opClass("pay", "btn-xs primary")}" data-insp-op="pay"${opTitle("pay")}>Оплатить</button>
+                        <button type="button" class="${opClass("ship", "btn-xs")}" data-insp-op="ship"${opTitle("ship")}>Отгрузить</button>
+                        <button type="button" class="${opClass("deliver", "btn-xs primary")}" data-insp-op="deliver"${opTitle("deliver")}>Доставить</button>
+                        <button type="button" class="${opClass("cancel", "btn-xs danger")}" data-insp-op="cancel"${opTitle("cancel")}>Отменить</button>
+                        <button type="button" class="btn-xs warn" data-insp-op="${invalidOp}">${invalidLabel}</button>
+                    </div>
+                `;
+
+                document.querySelectorAll("[data-insp-op]").forEach((btn) => {
+                    btn.addEventListener("click", () => handleOrderAction(btn.dataset.inspOp, order.id, btn));
+                });
+            }
+
+            async function loadOrderEvents(orderId) {
+                const list = document.getElementById("insp-events-list");
+                try {
+                    const res = await fetchWithTimeout(`${API}/orders/${orderId}/events`, { timeoutMs: 10000 });
+                    const events = await res.json().catch(() => null);
+                    if (!res.ok) {
+                        throw new Error(events?.detail || `HTTP ${res.status}`);
+                    }
+                    if (!Array.isArray(events) || !events.length) {
+                        list.innerHTML = `<li style="color:var(--muted);">Событий в PostgreSQL <code>order_events</code> пока нет.</li>`;
+                        return;
+                    }
+                    list.innerHTML = events.map((ev) => `
+                        <li>
+                            <div style="display:flex; justify-content:space-between; gap:8px;">
+                                <strong>${esc(ev.type)}</strong>
+                                <span class="st-badge st-${esc(ev.status)}">${esc(ev.status)}</span>
+                            </div>
+                            <div style="color:var(--muted); font-size:11px; margin-top:3px;">
+                                event_id: <code>${esc(ev.event_id || "—")}</code>
+                            </div>
+                        </li>
+                    `).join("");
+                } catch (err) {
+                    list.innerHTML = `<li style="color:#b91c1c;">Ошибка чтения событий: ${esc(err.message)}</li>`;
+                }
+            }
+
+            function markChaosObserved(reason) {
+                if (!missions._chaosArmed || missions._chaosObserved) return;
+                missions._chaosObserved = true;
+                saveMissions();
+                renderMissions();
+                showFeedback("chaos-feedback", `Эффект сбоя зафиксирован (${reason}). Теперь нажмите «Сбросить всё», чтобы закрыть Главу 4.`, "ok");
+            }
+
+            async function handleOrderAction(op, orderId, triggerBtn = null) {
+                const actionButtons = [...document.querySelectorAll("[data-insp-op], [data-op]")];
+                const focusMeta = {
+                    op: triggerBtn?.dataset?.inspOp || triggerBtn?.dataset?.op || null,
+                    inInspector: Boolean(triggerBtn?.closest("#inspector-card")),
+                };
+                actionButtons.forEach((b) => { b.disabled = true; });
+                const prevText = triggerBtn ? triggerBtn.textContent : "";
+                if (triggerBtn) triggerBtn.textContent = "Выполняется…";
+                try {
+                    if (op === "cache") {
+                        const { res, xCache } = await apiFetch(`/orders/${orderId}`);
+                        if (!res.ok) {
+                            highlightArchitecture(["node-browser", "node-api"], `GET /orders/${orderId} -> HTTP ${res.status}`, true);
+                            showFeedback("orders-feedback", `GET /orders/${orderId} вернул HTTP ${res.status}`, "error");
+                            return;
+                        }
+                        if (xCache === "BYPASS") {
+                            highlightArchitecture(["node-browser", "node-api", "node-pg"], `GET /orders/${orderId} -> X-Cache: BYPASS (Redis отключён)`);
+                            showFeedback("orders-feedback", `Заказ #${orderId}: X-Cache: BYPASS — кэш Redis отключён или недоступен на сервере (проверьте контейнер redis).`, "warn");
+                            return;
+                        }
+                        if (xCache === "HIT") {
+                            if (chaosState.skip_cache_invalidation && Number(missions._staleCacheOrderId) === Number(orderId)) {
+                                markChaosObserved("stale cache HIT после смены статуса");
+                            }
+                            if (Number(missions._cacheMissOrderId) === Number(orderId)) {
+                                completeMission("cache");
+                            } else if (!missions.cache) {
+                                showFeedback("orders-feedback", `Заказ #${orderId}: получен X-Cache: HIT. Для Главы 3 поймайте MISS → HIT на заказе (выберите другой заказ или смените статус).`, "warn");
+                                highlightArchitecture(["node-browser", "node-api", "node-redis"], `GET /orders/${orderId} -> X-Cache: HIT (отдано из Redis)`);
+                                return;
+                            }
+                            highlightArchitecture(["node-browser", "node-api", "node-redis"], `GET /orders/${orderId} -> X-Cache: HIT (отдано из Redis без запроса в PostgreSQL)`);
+                            showFeedback("orders-feedback", `Заказ #${orderId}: X-Cache: HIT (отдано из кэша Redis).`, "ok");
+                        } else {
+                            missions._cacheMissOrderId = orderId;
+                            saveMissions();
+                            renderMissions();
+                            highlightArchitecture(["node-browser", "node-api", "node-pg", "node-redis"], `GET /orders/${orderId} -> X-Cache: ${xCache || "MISS"} (загружено из PostgreSQL и сохранено в Redis)`);
+                            showFeedback("orders-feedback", `Заказ #${orderId}: X-Cache: ${xCache || "MISS"}. Нажмите «Кэш» на этом же заказе ещё раз для получения HIT.`, "ok");
+                        }
+                        return;
+                    }
+
+                    const targetOrder = ordersList.find((o) => o.id === orderId) || selectedOrder;
+                    const prevStatus = targetOrder && targetOrder.id === orderId ? targetOrder.status : null;
+                    const normalAllowed = {
+                        created: { pay: true, cancel: true },
+                        paid: { ship: true, cancel: true },
+                        shipped: { deliver: true },
+                    };
+                    const wasNormallyAllowed = prevStatus ? Boolean(normalAllowed[prevStatus]?.[op]) : true;
+
+                    const card = document.getElementById("pay-card-select").value || "4242";
+                    const init = { method: "POST" };
+                    if (op === "pay") {
+                        init.headers = { "Content-Type": "application/json" };
+                        init.body = JSON.stringify({ method: "card", card_last4: card });
+                    }
+                    const { res, data, ms } = await apiFetch(`/orders/${orderId}/${op}`, init);
+                    const detail = data?.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : "";
+
+                    if (res.status === 400) {
+                        highlightArchitecture(["node-browser", "node-api"], `HTTP 400: ${detail || "Недопустимый переход"}`, true);
+                        showFeedback("orders-feedback", `HTTP 400: ${detail || "Недопустимый переход статуса"}`, "error");
+                    } else if (res.status === 402) {
+                        missions._declinedOrderId = orderId;
+                        saveMissions();
+                        renderMissions();
+                        highlightArchitecture(["node-browser", "node-api", "node-mock", "node-pg"], `HTTP 402 Payment Declined (карта ${card})`, true);
+                        showFeedback("orders-feedback", `HTTP 402: Платёж отклонён на заказе #${orderId} (карта ${card}). Оплатите этот же заказ картой 4242 для Главы 2.`, "error");
+                    } else if (res.status === 503) {
+                        if (chaosState.force_payment_503) {
+                            markChaosObserved("HTTP 503 от шлюза оплаты");
+                        }
+                        highlightArchitecture(["node-browser", "node-api", "node-mock", "node-sentry"], `HTTP 503 от шлюза оплаты · Ошибка отправлена в Sentry`, true);
+                        showFeedback("orders-feedback", `HTTP 503: Имитация сбоя шлюза оплаты (событие отправлено в Sentry).`, "error");
+                    } else if (!res.ok) {
+                        highlightArchitecture(["node-browser", "node-api"], `HTTP ${res.status}: ${detail || op}`, true);
+                        showFeedback("orders-feedback", `HTTP ${res.status}: ${detail || "Ошибка операции"}`, "error");
+                    } else {
+                        const nodes = ["node-browser", "node-api", "node-pg", "node-redis", "node-kafka", "node-ws", "node-jaeger"];
+                        if (chaosState.skip_cache_invalidation) {
+                            missions._staleCacheOrderId = orderId;
+                            saveMissions();
+                        }
+                        if (chaosState.allow_invalid_transition && !wasNormallyAllowed) {
+                            markChaosObserved(`невалидный переход ${prevStatus} → ${data.status}`);
+                        }
+                        if (op === "pay") {
+                            nodes.push("node-mock");
+                            if (Number(chaosState.slow_payment_ms || 0) > 0 && ms >= 2000) {
+                                markChaosObserved(`медленная оплата ${ms} мс`);
+                            }
+                            missions._paidOrders = missions._paidOrders || {};
+                            missions._paidOrders[orderId] = true;
+                            saveMissions();
+                            if (Number(missions._declinedOrderId) === Number(orderId)) {
+                                completeMission("decline_and_pay");
+                            } else if (!missions.decline_and_pay) {
+                                showFeedback("orders-feedback", `Заказ #${orderId} оплачен. Для Главы 2 нужно сначала поймать 402 на заказе (карта 0000), затем оплатить тот же заказ картой 4242.`, "ok");
+                            }
+                        }
+                        if (op === "ship") {
+                            missions._shippedOrders = missions._shippedOrders || {};
+                            missions._shippedOrders[orderId] = true;
+                            saveMissions();
+                        }
+                        highlightArchitecture(nodes, `Заказ #${orderId}: операция ${op} -> статус ${data.status}`);
+                        if (op !== "pay" || Number(missions._declinedOrderId) === Number(orderId) || missions.decline_and_pay) {
+                            showFeedback("orders-feedback", `Заказ #${orderId}: операция ${op} выполнена (статус: ${data.status}).`, "ok");
+                        }
+                        if (op === "deliver") {
+                            const hasSucceededPay = Boolean((data.payments || []).some((p) => p.status === "succeeded") || missions._paidOrders?.[orderId]);
+                            let hasShipped = Boolean(missions._shippedOrders?.[orderId]);
+                            let hasOrderEvent = Boolean(wsSocket && wsSocket.readyState === WebSocket.OPEN);
+                            if (!hasShipped || !hasOrderEvent) {
+                                try {
+                                    const evRes = await fetchWithTimeout(`${API}/orders/${orderId}/events`, { timeoutMs: 5000 });
+                                    if (evRes.ok) {
+                                        const evList = await evRes.json();
+                                        if (Array.isArray(evList)) {
+                                            if (evList.some((e) => e.status === "shipped")) hasShipped = true;
+                                            if (evList.some((e) => e.type === "order_status_changed")) hasOrderEvent = true;
+                                        }
+                                    }
+                                } catch {}
+                            }
+                            if (chaosState.allow_invalid_transition) {
+                                showFeedback("orders-feedback", `Заказ #${orderId} доставлен, но Глава 5 не засчитана при активном allow_invalid_transition в /chaos.`, "warn");
+                            } else if (!hasSucceededPay || !hasShipped) {
+                                showFeedback("orders-feedback", `Заказ #${orderId} доставлен, но для Главы 5 заказ должен честно пройти цепочку paid → shipped → delivered.`, "warn");
+                            } else if (!hasOrderEvent) {
+                                showFeedback("orders-feedback", `Заказ #${orderId} доставлен, но не зафиксировано WebSocket-соединение или событие order_status_changed.`, "warn");
+                            } else {
+                                completeMission("deliver");
+                            }
+                        }
+                    }
+
+                    await loadOrders(orderId);
+                } catch (err) {
+                    highlightArchitecture(["node-browser", "node-api"], `Ошибка ${op}: ${err.message}`, true);
+                    showFeedback("orders-feedback", `Ошибка ${op}: ${err.message}`, "error");
+                } finally {
+                    actionButtons.forEach((b) => { b.disabled = false; });
+                    if (triggerBtn && triggerBtn.isConnected) triggerBtn.textContent = prevText;
+                    if (focusMeta.op) {
+                        const selector = focusMeta.inInspector
+                            ? `#inspector-card [data-insp-op="${focusMeta.op}"]`
+                            : `#orders-tbody tr[data-select-id="${orderId}"] [data-op="${focusMeta.op}"]`;
+                        const nextFocus = document.querySelector(selector);
+                        if (nextFocus && !nextFocus.disabled) {
+                            nextFocus.focus({ preventScroll: true });
+                        } else {
+                            const fb = document.getElementById("orders-feedback");
+                            if (fb && !fb.hidden) {
+                                fb.tabIndex = -1;
+                                fb.focus({ preventScroll: true });
+                            }
+                        }
+                    }
+                }
+            }
+
+            async function loadChaos() {
+                try {
+                    const res = await fetch(`${API}/chaos`);
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data) {
+                        throw new Error(data?.detail || `HTTP ${res.status}`);
+                    }
+                    chaosState = data;
+                    document.getElementById("chaos-slow").checked = Number(chaosState.slow_payment_ms || 0) > 0;
+                    document.getElementById("chaos-503").checked = Boolean(chaosState.force_payment_503);
+                    document.getElementById("chaos-transition").checked = Boolean(chaosState.allow_invalid_transition);
+                    document.getElementById("chaos-cache").checked = Boolean(chaosState.skip_cache_invalidation);
+                    updateChaosBadge();
+                    if (selectedOrder) updateFsmDiagram(selectedOrder.status);
+                    showFeedback("chaos-feedback", "");
+                } catch (err) {
+                    showFeedback("chaos-feedback", `Не удалось прочитать /chaos: ${err.message}`, "error");
+                }
+            }
+
+            function updateChaosBadge() {
+                const activeFlags = [];
+                if (Number(chaosState.slow_payment_ms || 0) > 0) activeFlags.push("slow_payment_ms=2500");
+                if (chaosState.force_payment_503) activeFlags.push("force_payment_503");
+                if (chaosState.allow_invalid_transition) activeFlags.push("allow_invalid_transition");
+                if (chaosState.skip_cache_invalidation) activeFlags.push("skip_cache_invalidation");
+                const activeCount = activeFlags.length;
+                const pill = document.getElementById("chaos-active-pill");
+                pill.textContent = activeCount ? `Режим сбоев: активно флагов ${activeCount}` : "Режим сбоев: выключен";
+                pill.style.background = activeCount ? "#fee2e2" : "#ffffff";
+                pill.style.color = activeCount ? "#b91c1c" : "var(--ink)";
+                pill.style.borderColor = activeCount ? "#fecaca" : "var(--line)";
+
+                const globalBanner = document.getElementById("chaos-global-banner");
+                if (globalBanner) {
+                    globalBanner.hidden = activeCount === 0;
+                    if (activeCount > 0) {
+                        document.getElementById("chaos-global-text").textContent = `⚠️ Активен режим сбоев /chaos (${activeFlags.join(", ")}) — поведение API и валидаций изменено!`;
+                    }
+                }
+            }
+
+            function renderWsFeed() {
+                const feed = document.getElementById("ws-live-feed");
+                const filter = document.getElementById("ws-filter").value;
+                const visible = wsEvents.filter((ev) => !filter || ev.type === filter);
+                if (!visible.length) {
+                    feed.innerHTML = `<div class="ws-msg" style="color:var(--muted);">Событий пока нет.</div>`;
+                    return;
+                }
+                feed.innerHTML = visible.slice(0, 25).map((ev) => `
+                    <div class="ws-msg">
+                        <div style="display:flex; justify-content:space-between; gap:8px;">
+                            <strong>${esc(ev.type || "event")} · #${esc(ev.order_id)}</strong>
+                            <span class="st-badge st-${esc(ev.status)}">${esc(ev.status)}</span>
+                        </div>
+                        <div style="color:var(--muted); margin-top:2px;">${esc(ev.customer || "")} · ${esc(ev._time || "")}</div>
+                    </div>
+                `).join("");
+            }
+
+            function connectOrdersWs() {
+                const chip = document.getElementById("ws-status-chip");
+                const epLabel = document.getElementById("ws-endpoint-label");
+                if (epLabel) epLabel.textContent = WS_URL;
+                if (wsSocket) {
+                    try { wsSocket.close(); } catch {}
+                }
+                try {
+                    wsSocket = new WebSocket(WS_URL);
+                    wsSocket.onopen = () => {
+                        chip.className = "pulse-chip pulse-ok";
+                        chip.innerHTML = `<span class="pulse-dot"></span>Online (/ws/orders)`;
+                    };
+                    wsSocket.onmessage = (ev) => {
+                        let parsed = {};
+                        try { parsed = JSON.parse(ev.data); } catch { parsed = { type: "raw", status: "info", customer: ev.data }; }
+                        parsed._time = new Date().toLocaleTimeString();
+                        wsEvents.unshift(parsed);
+                        if (wsEvents.length > 50) wsEvents.pop();
+                        renderWsFeed();
+                    };
+                    wsSocket.onclose = () => {
+                        chip.className = "pulse-chip pulse-fail";
+                        chip.innerHTML = `<span class="pulse-dot"></span>Отключён`;
+                    };
+                    wsSocket.onerror = () => {
+                        chip.className = "pulse-chip pulse-fail";
+                        chip.innerHTML = `<span class="pulse-dot"></span>Ошибка WS`;
+                    };
+                } catch {
+                    chip.className = "pulse-chip pulse-fail";
+                    chip.innerHTML = `<span class="pulse-dot"></span>Ошибка WS`;
+                }
+            }
+
+            // --- Wire UI listeners ---
+            document.getElementById("pulse-refresh").addEventListener("click", () => checkHealthPulse());
+            document.getElementById("orders-refresh").addEventListener("click", () => withBusyButton(document.getElementById("orders-refresh"), "Обновление…", () => loadOrders()));
+            document.getElementById("product-search").addEventListener("input", renderProducts);
+            document.getElementById("shop-customer").addEventListener("change", updateCustomerMeta);
+            document.getElementById("shop-city").addEventListener("input", renderCart);
+            document.getElementById("shop-create").addEventListener("click", createOrder);
+
+            document.querySelectorAll("[data-city]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("shop-city").value = btn.dataset.city;
+                    renderCart();
+                });
+            });
+            document.querySelectorAll("[data-comment]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("shop-comment").value = btn.dataset.comment;
+                });
+            });
+
+            document.querySelectorAll("#order-status-filters [data-status]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    selectedOrderStatus = btn.dataset.status;
+                    ordersPage = 1;
+                    document.querySelectorAll("#order-status-filters [data-status]").forEach((b) => {
+                        b.setAttribute("aria-pressed", String(b === btn));
+                    });
+                    loadOrders();
+                });
+            });
+
+            document.getElementById("orders-prev").addEventListener("click", () => {
+                if (ordersPage > 1) { ordersPage -= 1; loadOrders(); }
+            });
+            document.getElementById("orders-next").addEventListener("click", () => {
+                if (ordersPage < ordersTotalPages) { ordersPage += 1; loadOrders(); }
+            });
+
+            document.querySelectorAll(".fsm-node").forEach((node) => {
+                const triggerNode = () => {
+                    if (!selectedOrder) return;
+                    const map = { paid: "pay", shipped: "ship", delivered: "deliver", cancelled: "cancel" };
+                    const op = map[node.dataset.fsm];
+                    if (op) handleOrderAction(op, selectedOrder.id);
+                };
+                node.addEventListener("click", triggerNode);
+                node.addEventListener("keydown", (ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        triggerNode();
+                    }
+                });
+            });
+
+            const tabButtons = [...document.querySelectorAll(".tab-btn[data-tab]")];
+            function activateInspectorTab(btn) {
+                tabButtons.forEach((b) => {
+                    const isActive = b === btn;
+                    b.classList.toggle("active", isActive);
+                    b.setAttribute("aria-selected", String(isActive));
+                });
+                const tab = btn.dataset.tab;
+                document.getElementById("tab-details").hidden = tab !== "details";
+                document.getElementById("tab-events").hidden = tab !== "events";
+                document.getElementById("tab-http").hidden = tab !== "http";
+            }
+            tabButtons.forEach((btn, idx) => {
+                btn.addEventListener("click", () => activateInspectorTab(btn));
+                btn.addEventListener("keydown", (ev) => {
+                    let nextIdx = -1;
+                    if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
+                    else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+                    else if (ev.key === "Home") nextIdx = 0;
+                    else if (ev.key === "End") nextIdx = tabButtons.length - 1;
+                    if (nextIdx >= 0) {
+                        ev.preventDefault();
+                        activateInspectorTab(tabButtons[nextIdx]);
+                        tabButtons[nextIdx].focus();
+                    }
+                });
+            });
+
+            document.getElementById("copy-curl").addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(lastCurl);
+                    document.getElementById("copy-curl").textContent = "Скопировано ✓";
+                    setTimeout(() => { document.getElementById("copy-curl").textContent = "Копировать cURL"; }, 1400);
+                } catch {}
+            });
+
+            document.getElementById("ws-filter").addEventListener("change", renderWsFeed);
+            document.getElementById("ws-reconnect").addEventListener("click", connectOrdersWs);
+            document.getElementById("ws-clear").addEventListener("click", () => { wsEvents = []; renderWsFeed(); });
+
+            document.getElementById("chaos-save").addEventListener("click", async () => {
+                const saveBtn = document.getElementById("chaos-save");
+                const payload = {
+                    slow_payment_ms: document.getElementById("chaos-slow").checked ? 2500 : 0,
+                    force_payment_503: document.getElementById("chaos-503").checked,
+                    allow_invalid_transition: document.getElementById("chaos-transition").checked,
+                    skip_cache_invalidation: document.getElementById("chaos-cache").checked,
+                };
+                const anyEnabled = Object.values(payload).some(Boolean);
+                await withBusyButton(saveBtn, "Сохранение…", async () => {
+                    try {
+                        const { res, data } = await apiFetch("/chaos", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                        });
+                        if (!res.ok) {
+                            showFeedback("chaos-feedback", `Ошибка сохранения /chaos (HTTP ${res.status}): ${data?.detail || ""}`, "error");
+                            return;
+                        }
+                        chaosState = data;
+                        updateChaosBadge();
+                        if (selectedOrder) updateFsmDiagram(selectedOrder.status);
+                        if (anyEnabled) {
+                            missions._chaosArmed = true;
+                            saveMissions();
+                            renderMissions();
+                            showFeedback("chaos-feedback", "Флаги сбоев применены! Теперь поймайте эффект (503, задержку, невалидный переход или stale cache) и сбросьте /chaos.", "ok");
+                        } else {
+                            if (missions._chaosArmed && missions._chaosObserved) {
+                                completeMission("chaos");
+                                showFeedback("chaos-feedback", "Все флаги /chaos отключены — Глава 4 выполнена!", "ok");
+                            } else {
+                                showFeedback("chaos-feedback", "Флаги /chaos отключены.", "ok");
+                            }
+                        }
+                        highlightArchitecture(["node-browser", "node-api", "node-redis"], "Флаги режима сбоев сохранены в Redis (qa_kit:chaos)", anyEnabled);
+                    } catch (err) {
+                        showFeedback("chaos-feedback", `Не удалось применить флаги /chaos: ${err.message}`, "error");
+                    }
+                });
+            });
+
+            async function triggerChaosReset(resetBtn) {
+                await withBusyButton(resetBtn, "Сброс…", async () => {
+                    try {
+                        const { res, data } = await apiFetch("/chaos/reset", { method: "POST" });
+                        if (!res.ok) {
+                            showFeedback("chaos-feedback", `Ошибка сброса /chaos (HTTP ${res.status}): ${data?.detail || ""}`, "error");
+                            return;
+                        }
+                        chaosState = data;
+                        await loadChaos();
+                        highlightArchitecture(["node-browser", "node-api", "node-redis"], "Режим сбоев полностью сброшен");
+                        if (missions._chaosArmed && missions._chaosObserved) {
+                            completeMission("chaos");
+                            showFeedback("chaos-feedback", "Режим сбоев сброшен — Глава 4 пройдена (+100 XP)!", "ok");
+                        } else if (missions._chaosArmed && !missions.chaos) {
+                            showFeedback("chaos-feedback", "Режим сбоев сброшен, но для Главы 4 нужно сначала включить флаг и поймать реальный сбой/эффект.", "warn");
+                        } else {
+                            showFeedback("chaos-feedback", "Режим сбоев сброшен.", "ok");
+                        }
+                    } catch (err) {
+                        showFeedback("chaos-feedback", `Не удалось сбросить /chaos: ${err.message}`, "error");
+                    }
+                });
+            }
+
+            document.getElementById("chaos-reset").addEventListener("click", () => triggerChaosReset(document.getElementById("chaos-reset")));
+            document.getElementById("chaos-banner-reset").addEventListener("click", () => triggerChaosReset(document.getElementById("chaos-banner-reset")));
+
+            function resetQuestProgress() {
+                missions = {};
+                try { localStorage.removeItem(MISSIONS_KEY); } catch {}
+                document.getElementById("quest-toast").hidden = true;
+                renderMissions();
+            }
+
+            document.getElementById("quest-reset-top").addEventListener("click", resetQuestProgress);
+            document.getElementById("quest-toast-close").addEventListener("click", () => {
+                document.getElementById("quest-toast").hidden = true;
+            });
+            document.getElementById("quest-autofill").addEventListener("click", async () => {
+                const active = CHAPTERS.find((c) => !missions[c.key]);
+                if (!active || active.key === "order") {
+                    const elec = productsList.find((p) => p.category === "electronics") || productsList[0];
+                    const book = productsList.find((p) => p.category === "books") || productsList.find((p) => p.id !== elec?.id);
+                    cart = [];
+                    if (elec) cart.push({ product_id: elec.id, quantity: 1 });
+                    if (book && book.id !== elec?.id) cart.push({ product_id: book.id, quantity: 1 });
+                    emptyOrderArmed = false;
+                    document.getElementById("shop-city").value = "Kazan";
+                    document.getElementById("shop-comment").value = "Дело №402: контрольная посылка";
+                    renderCart();
+                    showFeedback("shop-feedback", active
+                        ? "✨ Корзина собрана для Главы 1 (2 разные категории + доставка в Kazan). Нажмите «Оформить заказ»!"
+                        : "🛍️ Свободный режим: товары добавлены в корзину.", "ok");
+                    document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+                if (active.key === "decline_and_pay") {
+                    selectedOrderStatus = "created";
+                    ordersPage = 1;
+                    document.querySelectorAll("#order-status-filters [data-status]").forEach((b) => {
+                        b.setAttribute("aria-pressed", String(b.dataset.status === "created"));
+                    });
+                    document.getElementById("pay-card-select").value = "0000";
+                    await loadOrders();
+                    showFeedback("orders-feedback", "💳 Выбран фильтр created и карта 0000. Нажмите «Оплатить» на заказе (402), затем переключите на 4242!", "ok");
+                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+                if (active.key === "cache") {
+                    showFeedback("orders-feedback", "⚡ Нажмите «Кэш» / «Проверить кэш GET» на выбранном заказе 2 раза подряд, чтобы поймать MISS → HIT.", "ok");
+                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+                if (active.key === "chaos") {
+                    if (!document.getElementById("chaos-503").checked && !document.getElementById("chaos-slow").checked && !document.getElementById("chaos-transition").checked && !document.getElementById("chaos-cache").checked) {
+                        document.getElementById("chaos-503").checked = true;
+                    }
+                    showFeedback("chaos-feedback", "🧪 Нажмите «Применить флаги», проверьте сбой 503 на оплате заказа, затем вернитесь и нажмите «Сбросить всё».", "ok");
+                    document.getElementById("chaos-quests").scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+                if (active.key === "deliver") {
+                    const targetStatus = ordersList.some((o) => o.status === "shipped") ? "shipped" : "paid";
+                    selectedOrderStatus = targetStatus;
+                    ordersPage = 1;
+                    document.querySelectorAll("#order-status-filters [data-status]").forEach((b) => {
+                        b.setAttribute("aria-pressed", String(b.dataset.status === targetStatus));
+                    });
+                    document.getElementById("pay-card-select").value = "4242";
+                    await loadOrders();
+                    showFeedback("orders-feedback", `🚚 Показаны заказы ${targetStatus}. Проведите заказ до delivered!`, "ok");
+                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                }
+            });
+
+            // --- Initial bootstrap ---
+            renderMissions();
+            checkHealthPulse();
+            loadCatalog();
+            loadOrders();
+            loadChaos();
+            connectOrdersWs();
+        })();
+    </script>
+</body>
+
+</html>
