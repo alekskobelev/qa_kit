@@ -19,7 +19,7 @@ REST = os.getenv("QA_REST_URL", "http://localhost:8000").rstrip("/")
 GRAPHQL = os.getenv("QA_GRAPHQL_URL", "http://localhost:8001/graphql").rstrip("/")
 WS_URL = os.getenv("QA_WS_URL", "http://localhost:8002").rstrip("/")
 SOAP_URL = os.getenv("QA_SOAP_URL", "http://localhost:8082").rstrip("/")
-GATEWAY = os.getenv("QA_GATEWAY_URL", "http://localhost:8088").rstrip("/")
+GATEWAY = os.getenv("QA_GATEWAY_URL", "http://localhost:8087").rstrip("/")
 MOCK = os.getenv("QA_MOCK_URL", "http://localhost:8085").rstrip("/")
 JMETER = os.getenv("QA_JMETER_URL", "http://localhost:8086").rstrip("/")
 PORTAL = os.getenv("QA_PORTAL_URL", "http://localhost:8090").rstrip("/")
@@ -419,6 +419,21 @@ class ProjectSmokeTests(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             jmx = ET.fromstring(resp.read())
             self.assertEqual(jmx.tag, "jmeterTestPlan")
+
+        with urllib.request.urlopen(PORTAL + "/", timeout=10) as resp:
+            self.assertEqual(resp.status, 200)
+            index_html = resp.read().decode("utf-8")
+            self.assertIn("Каталог сервисов", index_html)
+            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+
+        for asset_path in ("/assets/common.css", "/assets/common.js", "/favicon.svg"):
+            with urllib.request.urlopen(PORTAL + asset_path, timeout=10) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read()), 0)
+
+        for gw_path in ("/", "/trainer.html", "/api/health", "/graphql-health", "/playground/", "/jmeter/"):
+            with urllib.request.urlopen(GATEWAY + gw_path, timeout=10) as resp:
+                self.assertEqual(resp.status, 200, f"Gateway route {gw_path} failed")
 
         with urllib.request.urlopen(PORTAL + "/trainer.html", timeout=10) as resp:
             self.assertEqual(resp.status, 200)

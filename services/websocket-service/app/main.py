@@ -155,7 +155,7 @@ app = FastAPI(title="QA Kit WebSocket Service", version="0.2.0", lifespan=lifesp
 
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
-    "http://localhost:8090,http://localhost:8091,http://localhost:8088,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8088",
+    "http://localhost:8090,http://localhost:8091,http://localhost:8087,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8087",
 ).split(",")
 
 app.add_middleware(

@@ -22,7 +22,7 @@ SOAP-сервис предоставляет операцию `GetOrder` по а
 ## Healthcheck и проверка работы
 
 - `GET http://localhost:8082/health` проверяет подключение к PostgreSQL (`SELECT 1`): возвращает `200 OK` (`{"status":"ok"}`) или `503 Service Unavailable` при недоступности базы.
-- Доступ через API Gateway: `http://localhost:8088/soap/?wsdl`.
+- Доступ через API Gateway: `http://localhost:8087/soap/?wsdl`.
 
 ```powershell
 docker compose ps soap-service

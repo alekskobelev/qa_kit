@@ -16,9 +16,9 @@ REST API — сервис FastAPI, доступный по адресу `http://
 
 ```json
 {
-  "customer": "Alex",
+  "customer": "Иван Иванов",
   "customer_id": 1,
-  "city": "Moscow",
+  "city": "Москва",
   "comment": "Тестовый заказ",
   "items": [
     {"product_id": 1, "quantity": 2}
@@ -26,10 +26,10 @@ REST API — сервис FastAPI, доступный по адресу `http://
 }
 ```
 
-`customer` обязателен; `customer_id`, `city`, `comment` и `items` необязательны. Если передан `items`, сумма `total_amount` рассчитывается по ценам каталога `products` (при указании `city` дополнительно запрашивается стоимость доставки у `mock-service`). Минимальный запрос:
+`customer` обязателен; `customer_id`, `city`, `comment` и `items` необязательны. Если передан `items`, сумма `total_amount` рассчитывается по ценам каталога `products` (при указании `city` дополнительно запрашивается стоимость доставки у `mock-service`; явно переданное `city: ""` отключает доставку). Минимальный запрос:
 
 ```json
-{"customer": "Alex"}
+{"customer": "Иван Иванов"}
 ```
 
 Успешный ответ (HTTP 200) содержит `id`, `customer`, `status`, `customer_id`, `total_amount`, `currency`, `comment`, `items` и `payments`. Новый заказ получает статус `created`; сумма по умолчанию `0`, валюта `RUB`.
@@ -48,7 +48,7 @@ GET http://localhost:8000/orders/1
 
 ### Доступ через API Gateway
 
-Тот же REST API доступен через [API Gateway](http://localhost:8088) с префиксом `/api`: например, `http://localhost:8088/api/orders`.
+Тот же REST API доступен через [API Gateway](http://localhost:8087) с префиксом `/api`: например, `http://localhost:8087/api/orders`.
 
 ### Список заказов
 

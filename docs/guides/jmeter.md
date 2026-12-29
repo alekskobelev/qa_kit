@@ -2,7 +2,7 @@
 
 В QA Kit встроен веб-сервис **Python Load Runner (JMX-совместимый)** на базе Python: он парсит JMX-планы (`.jmx`), выполняет нагрузочный прогон из браузера или по API и формирует отчёт.
 
-- **Load Runner UI:** `http://localhost:8086/` (или `http://localhost:8088/jmeter/` через API Gateway)
+- **Load Runner UI:** `http://localhost:8086/` (или `http://localhost:8087/jmeter/` через API Gateway)
 - **HTML-отчёт последнего прогона:** `http://localhost:8086/report/`
 - **Скачать готовые планы для десктопного JMeter:**
   - [qa-kit-rest-load.jmx](/jmeter/plans/qa-kit-rest-load.jmx) — нагрузка на REST API (`GET /health`, `GET /products`, `GET /orders`, `POST /orders`)

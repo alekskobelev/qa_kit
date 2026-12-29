@@ -42,7 +42,7 @@ docker compose up -d --build portal
 |---|---|---|---|
 | 1 | ~15 мин | [Быстрый старт](guides/start.html) и [Тренажёр заказов](/trainer.html) | Запуск стенда, цикл заказа `created -> paid -> shipped -> delivered`, квест «Дело №402» |
 | 2 | ~25 мин | [REST API](guides/restapi.html) и [API Playground](guides/playground.html) | CRUD заказов, ошибки оплаты (`402`, `403`, `503`), идемпотентность и Chaos-режим |
-| 3 | ~20 мин | [API Gateway, WireMock и Redis](guides/gateway-mock.html) | Единая точка входа `:8088`, кэш Redis (`HIT`/`MISS`/`BYPASS`) и заглушки оплаты |
+| 3 | ~20 мин | [API Gateway, WireMock и Redis](guides/gateway-mock.html) | Единая точка входа `:8087`, кэш Redis (`HIT`/`MISS`/`BYPASS`) и заглушки оплаты |
 | 4 | ~25 мин | [Kafka и события](guides/kafka.html), [WebSocket](guides/websocket.html) | Доставка событий в `order_events`, DLQ `order_events_dlq` и live-подписка |
 | 5 | ~20 мин | [GraphQL](guides/graphql.html), [gRPC](guides/grpc.html), [SOAP](guides/soap.html) | Альтернативные контракты и проверка одного заказа через разные протоколы |
 | 6 | ~20 мин | [Наблюдаемость](guides/observability.html) и [Load Runner](guides/jmeter.html) | Метрики Prometheus, алерты, Jaeger-трассировки, Grafana и нагрузочные JMX-прогоны |
@@ -50,13 +50,13 @@ docker compose up -d --build portal
 ## Проверь себя
 
 1. **Почему заказ после карты `0000` остаётся в статусе `created`, хотя в `payments` появилась запись?**
-   <details><summary>Ответ</summary>Mock-шлюз возвращает <code>HTTP 402</code>, запись в <code>payments</code> фиксируется со статусом <code>declined</code>, а FSM заказа переводит заказ в <code>paid</code> только при успешной оплате.</details>
-
 2. **В каком случае `GET /orders/{id}` покажет `X-Cache: BYPASS` вместо `HIT`/`MISS`?**
-   <details><summary>Ответ</summary>При активном флаге <code>skip_cache_invalidation: true</code> в <code>/chaos</code> или при обходе кэша; после сброса Chaos и повторного чтения без изменений ответ снова кэшируется (<code>MISS</code> -> <code>HIT</code>).</details>
-
 3. **Что происходит с невалидным сообщением в Kafka после 3 попыток обработки `worker-kafka`?**
-   <details><summary>Ответ</summary>После исчерпания <code>WORKER_MAX_RETRIES=3</code> сообщение отправляется в dead-letter топик <code>order_events_dlq</code>, чтобы не блокировать консьюмер.</details>
-
 4. **Как проверить наличие бинарного `jmeter` CLI и где хранятся отчёты нагрузочных тестов?**
-   <details><summary>Ответ</summary>В контейнере запущен <code>Python Load Runner (JMX-совместимый)</code> (<code>services/jmeter/app/server.py</code>) без JVM; отчёты пишутся в <code>/data</code> с fallback в <code>/tmp/jmeter-data</code>.</details>
+
+### Ответы
+
+1. Mock-шлюз возвращает `HTTP 402`, запись в `payments` фиксируется со статусом `declined`, а FSM заказа переводит заказ в `paid` только при успешной оплате.
+2. При отключённом или недоступном Redis (обход кэша); после восстановления Redis и повторного чтения без изменений ответ снова кэшируется (`MISS` -> `HIT`).
+3. После исчерпания `WORKER_MAX_RETRIES=3` сообщение отправляется в dead-letter топик `order_events_dlq`, чтобы не блокировать консьюмер.
+4. В контейнере запущен Python Load Runner (JMX-совместимый) (`services/jmeter/app/server.py`) без JVM; отчёты пишутся в `/data` с fallback в `/tmp/jmeter-data`.

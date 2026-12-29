@@ -307,12 +307,6 @@
             color: var(--forest);
         }
 
-        .copy-btn[data-copied="true"] {
-            border-color: #16a34a;
-            background: #f0fdf4;
-            color: #15803d;
-        }
-
         .route-chain {
             display: flex;
             flex-wrap: wrap;
@@ -346,9 +340,11 @@
         /* --- Catalog --- */
         .catalog-head {
             display: flex;
+            flex-wrap: wrap;
             align-items: end;
             justify-content: space-between;
             gap: 14px;
+            min-width: 0;
             margin: 0 0 12px;
         }
 
@@ -387,12 +383,13 @@
         .search-wrap::before {
             position: absolute;
             top: 50%;
-            left: 12px;
-            color: #6b7d80;
-            content: "⌕";
-            font-size: 19px;
-            line-height: 1;
-            transform: translateY(-55%);
+            left: 11px;
+            width: 15px;
+            height: 15px;
+            content: "";
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6c6f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat;
+            transform: translateY(-50%);
+            pointer-events: none;
         }
 
         .search {
@@ -404,6 +401,8 @@
             background: var(--surface-muted);
             color: var(--ink);
             font-size: 13px;
+            -webkit-appearance: none;
+            appearance: none;
         }
 
         .search::placeholder {
@@ -628,12 +627,6 @@
             background: #eff7f3;
         }
 
-        .endpoint-copy[data-copied="true"] {
-            border-color: #16a34a;
-            background: #f0fdf4;
-            color: #15803d;
-        }
-
         .endpoint-copy-hint {
             flex: 0 0 auto;
             font-family: Inter, ui-sans-serif, system-ui, sans-serif;
@@ -813,24 +806,6 @@
             }
         }
 
-        @media (max-width: 680px) {
-            .trainer-bento {
-                grid-template-columns: 1fr;
-            }
-
-            .trainer-cover-box {
-                max-height: 180px;
-            }
-
-            .guides-cols {
-                grid-template-columns: 1fr;
-            }
-
-            .hero-metrics {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
         @media (max-width: 820px) {
             .topbar-inner {
                 flex-wrap: wrap;
@@ -856,9 +831,27 @@
             }
         }
 
+        @media (max-width: 680px) {
+            .trainer-bento {
+                grid-template-columns: 1fr;
+            }
+
+            .trainer-cover-box {
+                max-height: 180px;
+            }
+
+            .guides-cols {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 640px) {
             .page {
-                width: min(100% - 24px, 560px);
+                width: calc(100% - 24px);
             }
 
             .hero {
@@ -893,6 +886,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
     <div class="topbar">
         <div class="page topbar-inner">
             <a class="brand" href="#top" aria-label="QA Kit — наверх">
@@ -904,14 +898,13 @@
             </a>
             <div class="topbar-right">
                 <nav class="topnav" aria-label="Разделы каталога">
-                    <a href="/trainer.html">Тренажёр</a>
                     <a href="#api">API</a>
                     <a href="#data">Данные</a>
                     <a href="#observability">Наблюдаемость</a>
                     <a href="#tools">Инструменты</a>
                     <a href="#help">Гайды</a>
                 </nav>
-                <a class="topbar-cta" href="/trainer.html">▶ Начать квест</a>
+                <a class="topbar-cta" href="/trainer.html" data-testid="nav-trainer-cta">▶ Тренажёр</a>
             </div>
         </div>
     </div>
@@ -919,24 +912,24 @@
     <div class="page" id="top">
         <header class="hero">
             <div>
-                <p class="eyebrow">Локальный учебный стенд · 100% оффлайн</p>
+                <p class="eyebrow">Локальный учебный стенд · 100% офлайн</p>
                 <h1>QA Kit — локальная лаборатория тестирования</h1>
                 <p class="hero-copy">
                     Исследуйте REST, GraphQL, gRPC, SOAP и WebSocket, оформляйте заказы в PostgreSQL и отслеживайте события в Kafka, Redis, Jaeger, Grafana и Sentry.
                 </p>
                 <div class="hero-actions">
-                    <a class="button" href="/trainer.html">Открыть тренажёр заказов <span aria-hidden="true">→</span></a>
-                    <a class="button secondary" href="http://localhost:8091">Playground ↗</a>
-                    <a class="button secondary" href="http://localhost:8000/docs">Swagger REST ↗</a>
+                    <a class="button" href="/trainer.html" data-testid="hero-trainer-btn" title="Пошаговый магазин и квест «Дело №402»">Открыть тренажёр заказов <span aria-hidden="true">→</span></a>
+                    <a class="button secondary" href="http://localhost:8091" title="Ручные запросы REST/GraphQL/SOAP/WS">Playground ↗</a>
+                    <a class="button secondary" href="http://localhost:8000/docs" title="Интерактивная схема OpenAPI">Swagger REST ↗</a>
                 </div>
             </div>
             <div class="hero-metrics" aria-label="Ключевые показатели стенда">
                 <div class="hero-metric">
-                    <span class="hero-metric-val">24</span>
+                    <span class="hero-metric-val" id="hero-service-count">24</span>
                     <span class="hero-metric-label">сервиса в каталоге</span>
                 </div>
                 <div class="hero-metric">
-                    <span class="hero-metric-val">6</span>
+                    <span class="hero-metric-val">5</span>
                     <span class="hero-metric-label">API-протоколов</span>
                 </div>
                 <div class="hero-metric">
@@ -944,17 +937,18 @@
                     <span class="hero-metric-label">квест «Дело №402»</span>
                 </div>
                 <div class="hero-metric">
-                    <span class="hero-metric-val">10/10</span>
-                    <span class="hero-metric-label">логов, трасс и метрик</span>
+                    <span class="hero-metric-val">11</span>
+                    <span class="hero-metric-label">практических гайдов</span>
                 </div>
             </div>
         </header>
 
+        <main id="main-content">
         <section class="pulse-bar" aria-label="Живой статус сервисов">
-            <div class="pulse-items" id="pulse-items">
-                <span class="pulse-chip"><span class="pulse-dot"></span>Проверка сервисов…</span>
+            <div class="pulse-items" id="pulse-items" aria-live="polite">
+                <span class="pulse-chip"><span class="pulse-dot" aria-hidden="true"></span>Проверка сервисов…</span>
             </div>
-            <button type="button" class="btn-xs" id="pulse-refresh">Обновить</button>
+            <button type="button" class="btn-xs" id="pulse-refresh" data-testid="pulse-refresh">Обновить</button>
         </section>
 
         <section class="bento-row" id="trainer" aria-label="Тренажёр и быстрый запуск">
@@ -1015,8 +1009,7 @@
             </aside>
         </section>
 
-        <main>
-            <section aria-labelledby="catalog-title">
+        <section aria-labelledby="catalog-title">
                 <div class="catalog-head">
                     <div>
                         <p class="section-kicker">Карта стенда</p>
@@ -1027,7 +1020,7 @@
 
                 <div class="catalog-controls">
                     <label class="search-wrap">
-                        <input class="search" id="service-search" type="search" aria-label="Поиск сервиса, протокола или адреса" placeholder="Поиск сервиса, порта, протокола (например 8088, Kafka, 402)…" autocomplete="off">
+                        <input class="search" id="service-search" type="search" aria-label="Поиск сервиса, протокола или адреса" placeholder="Поиск сервиса, порта, протокола (например 8087, Kafka, 402)…" autocomplete="off">
                     </label>
                     <div class="filters" role="group" aria-label="Фильтр по категориям">
                         <button class="filter" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count" data-count-for="all">24</span></button>
@@ -1107,11 +1100,11 @@
                             <div class="service-top"><h4 class="service-name">Единый шлюз (Gateway)</h4><span class="service-kind">Nginx</span></div>
                             <p class="service-description">Единая точка входа для REST (/api), GraphQL (/graphql), WebSocket (/ws), SOAP (/soap) и WireMock (/mock).</p>
                             <div class="service-foot">
-                                <button type="button" class="endpoint-copy" data-copy="http://localhost:8088" aria-label="Скопировать адрес Gateway"><span>http://localhost:8088</span><span class="endpoint-copy-hint" data-copy-label>Копировать</span></button>
+                                <button type="button" class="endpoint-copy" data-copy="http://localhost:8087" aria-label="Скопировать адрес Gateway"><span>http://localhost:8087</span><span class="endpoint-copy-hint" data-copy-label>Копировать</span></button>
                                 <div class="service-links">
-                                    <a class="service-link" href="http://localhost:8088/api/docs">REST через шлюз</a>
-                                    <a class="service-link neutral" href="http://localhost:8088/health">Health</a>
-                                    <a class="service-link neutral" href="/docs/guides/gateway-mock.html#api-gateway-http-localhost-8088">Гайд</a>
+                                    <a class="service-link" href="http://localhost:8087/api/docs">REST через шлюз</a>
+                                    <a class="service-link neutral" href="http://localhost:8087/health">Health</a>
+                                    <a class="service-link neutral" href="/docs/guides/gateway-mock.html#api-gateway-http-localhost-8087">Гайд</a>
                                 </div>
                             </div>
                         </article>
@@ -1129,7 +1122,7 @@
                         </article>
                         <article class="service-card" data-category="api">
                             <div class="service-top"><h4 class="service-name">API Playground</h4><span class="service-kind">Клиент</span></div>
-                            <p class="service-description">Браузерный клиент для REST, GraphQL, SOAP XML и WebSocket с пресетами сбоев и экспорта cURL.</p>
+                            <p class="service-description">Браузерный клиент для REST, GraphQL, SOAP XML и WebSocket с пресетами сбоев и экспортом в cURL.</p>
                             <div class="service-foot">
                                 <button type="button" class="endpoint-copy" data-copy="http://localhost:8091" aria-label="Скопировать адрес Playground"><span>http://localhost:8091</span><span class="endpoint-copy-hint" data-copy-label>Копировать</span></button>
                                 <div class="service-links">
@@ -1323,7 +1316,7 @@
                                 <button type="button" class="endpoint-copy" data-copy="http://localhost:8086" aria-label="Скопировать адрес Load Runner"><span>http://localhost:8086 · /jmeter/ через Gateway</span><span class="endpoint-copy-hint" data-copy-label>Копировать</span></button>
                                 <div class="service-links">
                                     <a class="service-link" href="http://localhost:8086">Load Runner UI</a>
-                                    <a class="service-link neutral" href="http://localhost:8088/jmeter/">Gateway</a>
+                                    <a class="service-link neutral" href="http://localhost:8087/jmeter/">Gateway</a>
                                     <a class="service-link neutral" href="http://localhost:8086/report/">Отчёт</a>
                                     <a class="service-link neutral" href="/jmeter/plans/qa-kit-rest-load.jmx">REST .jmx</a>
                                     <a class="service-link neutral" href="/jmeter/plans/qa-kit-gateway-mixed.jmx">Mixed .jmx</a>
@@ -1346,9 +1339,11 @@
                     </div>
                 </section>
 
-                <p class="empty-state" id="empty-state" hidden>Не нашлось сервисов по этому запросу. Очистите поиск или выберите «Все».</p>
+                <div class="empty-state" id="empty-state" hidden>
+                    <span>Не нашлось сервисов по этому запросу.</span>
+                    <button type="button" class="btn-xs" id="catalog-reset-btn" data-testid="catalog-reset-btn">Сбросить фильтр</button>
+                </div>
             </section>
-        </main>
 
         <section class="help-strip" id="help" aria-label="Пошаговые руководства и диагностика">
             <article class="help-card">
@@ -1391,23 +1386,24 @@
                 <div class="diag-list">
                     <div class="diag-row">
                         <code class="mono">docker compose ps</code>
-                        <button type="button" class="copy-btn" data-copy="docker compose ps">Копировать</button>
+                        <button type="button" class="copy-btn" data-copy="docker compose ps" aria-label="Скопировать команду docker compose ps">Копировать</button>
                     </div>
                     <div class="diag-row">
                         <code class="mono">docker compose logs -f api-rest</code>
-                        <button type="button" class="copy-btn" data-copy="docker compose logs -f api-rest">Копировать</button>
+                        <button type="button" class="copy-btn" data-copy="docker compose logs -f api-rest" aria-label="Скопировать команду docker compose logs -f api-rest">Копировать</button>
                     </div>
                     <div class="diag-row">
                         <code class="mono">docker compose up -d --build</code>
-                        <button type="button" class="copy-btn" data-copy="docker compose up -d --build">Копировать</button>
+                        <button type="button" class="copy-btn" data-copy="docker compose up -d --build" aria-label="Скопировать команду docker compose up -d --build">Копировать</button>
                     </div>
                     <div class="diag-row">
                         <code class="mono">docker compose down</code>
-                        <button type="button" class="copy-btn" data-copy="docker compose down">Копировать</button>
+                        <button type="button" class="copy-btn" data-copy="docker compose down" aria-label="Скопировать команду docker compose down">Копировать</button>
                     </div>
                 </div>
             </article>
         </section>
+        </main>
 
         <footer>
             <span>QA Kit · локальный учебный стенд</span>
@@ -1417,90 +1413,128 @@
 
     <script src="/assets/common.js"></script>
     <script>
-        const { rewriteLocalhostLinks, checkHealthPulse, copyText } = window.QAKitPortal;
-        rewriteLocalhostLinks(document, { openExternalBlank: true });
+        (function initPortalIndex() {
+            "use strict";
+            const { rewriteLocalhostLinks, checkHealthPulse, copyText } = window.QAKitPortal;
+            rewriteLocalhostLinks(document, { openExternalBlank: true });
 
-        const CATEGORY_ICONS = {
-            api: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
-            data: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>',
-            observability: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>',
-            tools: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
-        };
-        for (const card of document.querySelectorAll(".service-card")) {
-            const top = card.querySelector(".service-top");
-            const nameEl = top && top.querySelector(".service-name");
-            if (!top || !nameEl) continue;
-            const group = document.createElement("div");
-            group.className = "service-title-group";
-            const icon = document.createElement("span");
-            icon.className = "service-icon";
-            icon.setAttribute("aria-hidden", "true");
-            icon.innerHTML = CATEGORY_ICONS[card.dataset.category] || CATEGORY_ICONS.api;
-            top.insertBefore(group, nameEl);
-            group.appendChild(icon);
-            group.appendChild(nameEl);
-        }
+            const CATEGORY_ICONS = {
+                api: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+                data: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>',
+                observability: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>',
+                tools: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+            };
 
-        const searchInput = document.querySelector("#service-search");
-        const filterButtons = [...document.querySelectorAll("[data-filter]")];
-        const cards = [...document.querySelectorAll(".service-card")];
-        const sections = [...document.querySelectorAll(".service-section")];
-        const resultCount = document.querySelector("#result-count");
-        const emptyState = document.querySelector("#empty-state");
-        let activeFilter = "all";
-
-        // Sync category counts with actual DOM cards
-        const catCounts = { all: cards.length };
-        for (const card of cards) {
-            const cat = card.dataset.category;
-            catCounts[cat] = (catCounts[cat] || 0) + 1;
-        }
-        for (const badge of document.querySelectorAll("[data-count-for]")) {
-            const key = badge.dataset.countFor;
-            badge.textContent = String(catCounts[key] || 0);
-        }
-
-        function updateCatalog() {
-            const query = searchInput.value.trim().toLocaleLowerCase("ru");
-            let visible = 0;
-
+            const cards = [...document.querySelectorAll(".service-card")];
             for (const card of cards) {
-                const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
-                const matchesQuery = !query || card.textContent.toLocaleLowerCase("ru").includes(query);
-                card.hidden = !(matchesCategory && matchesQuery);
-                if (!card.hidden) visible += 1;
-            }
-
-            for (const section of sections) {
-                section.hidden = !section.querySelector(".service-card:not([hidden])");
-            }
-
-            resultCount.textContent = `Показано: ${visible} из ${cards.length}`;
-            emptyState.hidden = visible !== 0;
-        }
-
-        searchInput.addEventListener("input", updateCatalog);
-        for (const button of filterButtons) {
-            button.addEventListener("click", () => {
-                activeFilter = button.dataset.filter;
-                for (const filter of filterButtons) {
-                    filter.setAttribute("aria-pressed", String(filter === button));
+                const top = card.querySelector(".service-top");
+                const nameEl = top && top.querySelector(".service-name");
+                const serviceTitle = nameEl ? nameEl.textContent.trim() : "";
+                if (top && nameEl) {
+                    const group = document.createElement("div");
+                    group.className = "service-title-group";
+                    const icon = document.createElement("span");
+                    icon.className = "service-icon";
+                    icon.setAttribute("aria-hidden", "true");
+                    icon.innerHTML = CATEGORY_ICONS[card.dataset.category] || CATEGORY_ICONS.api;
+                    top.insertBefore(group, nameEl);
+                    group.appendChild(icon);
+                    group.appendChild(nameEl);
                 }
-                updateCatalog();
+                if (serviceTitle) {
+                    for (const link of card.querySelectorAll(".service-link")) {
+                        const text = link.textContent.trim();
+                        if ((text === "Гайд" || text === "Health") && !link.hasAttribute("aria-label")) {
+                            link.setAttribute("aria-label", `${text} — ${serviceTitle}`);
+                        }
+                    }
+                }
+                const searchParts = [
+                    serviceTitle,
+                    card.querySelector(".service-kind")?.textContent || "",
+                    card.querySelector(".service-description")?.textContent || "",
+                    card.querySelector("[data-copy]")?.dataset.copy || "",
+                ];
+                card.dataset.searchText = searchParts.join(" ").toLocaleLowerCase("ru");
+            }
+
+            const searchInput = document.querySelector("#service-search");
+            const filterButtons = [...document.querySelectorAll("[data-filter]")];
+            const sections = [...document.querySelectorAll(".service-section")];
+            const resultCount = document.querySelector("#result-count");
+            const emptyState = document.querySelector("#empty-state");
+            const resetBtn = document.querySelector("#catalog-reset-btn");
+            const heroCount = document.querySelector("#hero-service-count");
+            let activeFilter = "all";
+
+            if (heroCount) {
+                heroCount.textContent = String(cards.length);
+            }
+
+            const catCounts = { all: cards.length };
+            for (const card of cards) {
+                const cat = card.dataset.category;
+                catCounts[cat] = (catCounts[cat] || 0) + 1;
+            }
+            for (const badge of document.querySelectorAll("[data-count-for]")) {
+                const key = badge.dataset.countFor;
+                badge.textContent = String(catCounts[key] || 0);
+            }
+
+            function updateCatalog() {
+                const query = searchInput.value.trim().toLocaleLowerCase("ru");
+                let visible = 0;
+
+                for (const card of cards) {
+                    const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
+                    const matchesQuery = !query || (card.dataset.searchText || "").includes(query);
+                    card.hidden = !(matchesCategory && matchesQuery);
+                    if (!card.hidden) visible += 1;
+                }
+
+                for (const section of sections) {
+                    section.hidden = !section.querySelector(".service-card:not([hidden])");
+                }
+
+                resultCount.textContent = `Показано: ${visible} из ${cards.length}`;
+                emptyState.hidden = visible !== 0;
+            }
+
+            searchInput.addEventListener("input", updateCatalog);
+            for (const button of filterButtons) {
+                button.addEventListener("click", () => {
+                    activeFilter = button.dataset.filter;
+                    for (const filter of filterButtons) {
+                        filter.setAttribute("aria-pressed", String(filter === button));
+                    }
+                    updateCatalog();
+                });
+            }
+
+            if (resetBtn) {
+                resetBtn.addEventListener("click", () => {
+                    searchInput.value = "";
+                    activeFilter = "all";
+                    for (const filter of filterButtons) {
+                        filter.setAttribute("aria-pressed", String(filter.dataset.filter === "all"));
+                    }
+                    updateCatalog();
+                    searchInput.focus();
+                });
+            }
+
+            document.addEventListener("click", (event) => {
+                const btn = event.target.closest("[data-copy]");
+                if (!btn) return;
+                copyText(btn.dataset.copy, btn);
             });
-        }
 
-        document.addEventListener("click", (event) => {
-            const btn = event.target.closest("[data-copy]");
-            if (!btn) return;
-            copyText(btn.dataset.copy, btn);
-        });
+            updateCatalog();
 
-        updateCatalog();
-
-        // --- Live Health Pulse ---
-        document.getElementById("pulse-refresh").addEventListener("click", () => checkHealthPulse({ gatewayLabel: "Шлюз (Gateway)" }));
-        checkHealthPulse({ gatewayLabel: "Шлюз (Gateway)" });
+            const pulseBtn = document.getElementById("pulse-refresh");
+            pulseBtn.addEventListener("click", () => checkHealthPulse({ gatewayLabel: "Шлюз (Gateway)", refreshButton: pulseBtn }));
+            checkHealthPulse({ gatewayLabel: "Шлюз (Gateway)", refreshButton: pulseBtn });
+        })();
     </script>
 </body>
 

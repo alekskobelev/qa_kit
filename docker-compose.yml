@@ -943,7 +943,7 @@ services:
       grpcui:
         condition: service_started
     ports:
-      - "${BIND_HOST:-127.0.0.1}:8088:8080"
+      - "${BIND_HOST:-127.0.0.1}:8087:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
       interval: 10s

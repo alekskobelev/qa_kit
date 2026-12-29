@@ -237,7 +237,10 @@ def _create_order_sync(payload: OrderCreate) -> tuple[dict, Optional[str], bool]
                     )
                 )
 
-        city = payload.city or (customer_obj.city if customer_obj else None)
+        if payload.city is not None:
+            city = payload.city.strip() or None
+        else:
+            city = customer_obj.city if customer_obj else None
         return (
             {
                 "customer": payload.customer,

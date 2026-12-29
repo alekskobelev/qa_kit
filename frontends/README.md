@@ -15,6 +15,9 @@
 
 | Сервис | Адрес | Как использовать |
 |---|---|---|
+| API Gateway (Nginx) | http://localhost:8087 | Единая точка входа (`/`, `/trainer.html`, `/api`, `/graphql`, `/ws`, `/ws-api`, `/soap`, `/mock`, `/jmeter`, `/grpcui`, `/playground`) |
+| Mock Service (WireMock) | http://localhost:8085 | Заглушки оплаты, доставки и риск-проверки; admin API: `/__admin/mappings` |
+| Локальный Sentry | http://localhost:9999 | Приёмник ошибок Python-сервисов (`DSN: http://qa@sentry:9999/1`) |
 | Портал | http://localhost:8090 | Каталог ссылок, live-статус и порядок работы |
 | Тренажёр заказов | http://localhost:8090/trainer.html | Интерактивный магазин, кэш Redis, WS/Kafka, режим сбоев и квесты |
 | API Playground | http://localhost:8091 | REST, GraphQL, WebSocket и встроенный gRPC UI; DevTools → Network показывает трафик |
@@ -38,7 +41,7 @@
 | Node Exporter | http://localhost:9101/metrics | Текстовый endpoint метрик хоста |
 | cAdvisor | http://localhost:8083 | Метрики Docker-контейнеров |
 
-Портал показывает отдельные HTML-инструкции для REST, GraphQL, WebSocket, gRPC, SOAP, API Playground и наблюдаемости. Для чтения открывайте HTML-страницы; Markdown остаётся источником текста для редактирования. Общий каталог HTML-инструкций и правила обновления находятся в [каталоге документации](../docs/README.md). Страницы доступны под `/docs/guides/*.html`, исходники — в `docs/guides/*.md`. Схема gRPC доступна локально в `/proto/grpc/`, готовые `.jmx`-планы Load Runner — в `/jmeter/plans/`. После изменения документации, тренажёра или схемы пересоберите портал: `docker compose up -d --build portal`.
+Портал показывает отдельные HTML-инструкции для всех 11 разделов: запуск (`start`), REST, GraphQL, WebSocket, gRPC, SOAP, Kafka, Gateway/WireMock/Redis, Load Runner (`jmeter`), API Playground и наблюдаемость (`observability`). Для чтения открывайте HTML-страницы; Markdown остаётся источником текста для редактирования. Общий каталог HTML-инструкций и правила обновления находятся в [каталоге документации](../docs/README.md). Страницы доступны под `/docs/guides/*.html`, исходники — в `docs/guides/*.md`. Схема gRPC доступна локально в `/proto/grpc/`, готовые `.jmx`-планы Load Runner — в `/jmeter/plans/`. После изменения документации, тренажёра или схемы пересоберите портал: `docker compose up -d --build portal`.
 
 ### Настройка подключения Metabase
 
@@ -86,9 +89,9 @@ docker compose up -d --build api-rest graphql-api grpc-service soap-service webs
 
 | Интерфейс | Основной файл |
 |---|---|
-| Портал | `portal/public/index.html` |
-| Тренажёр заказов | `portal/public/trainer.html` |
-| API Playground | `playground/index.html` |
+| Портал | `frontends/portal/public/index.html` |
+| Тренажёр заказов | `frontends/portal/public/trainer.html` |
+| API Playground | `frontends/playground/index.html` |
 
 Измените соответствующий HTML-файл и пересоберите фронтенды из корня репозитория:
 

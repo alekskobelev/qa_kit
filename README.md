@@ -38,7 +38,7 @@ docker compose ps
 ```
 
 После запуска откройте:
-- **Портал сервисов:** http://localhost:8090 (или через единый шлюз: http://localhost:8088)
+- **Портал сервисов:** http://localhost:8090 (или через единый шлюз: http://localhost:8087)
 - **Тренажёр заказов:** http://localhost:8090/trainer.html
 - **API Playground:** http://localhost:8091
 
@@ -55,7 +55,7 @@ docker compose ps
 
 | Компонент | Адрес |
 |---|---|
-| API Gateway (Nginx) | http://localhost:8088 (`/`, `/trainer.html`, `/api`, `/graphql`, `/ws`, `/ws-api`, `/soap`, `/mock`, `/jmeter`, `/grpcui`, `/playground`) |
+| API Gateway (Nginx) | http://localhost:8087 (`/`, `/trainer.html`, `/api`, `/graphql`, `/ws`, `/ws-api`, `/soap`, `/mock`, `/jmeter`, `/grpcui`, `/playground`) |
 | Портал и тренажёр заказов | http://localhost:8090 · http://localhost:8090/trainer.html |
 | API Playground | http://localhost:8091 |
 | REST API / Swagger / OpenAPI | http://localhost:8000 / http://localhost:8000/docs / http://localhost:8000/openapi.json |
@@ -95,7 +95,7 @@ qa_kit/
 ├── .github/workflows/ci.yml # Автоматические проверки (CI)
 ├── services/
 │   ├── common/              # Общие модули БД, Kafka, моделей, lifecycle и трассировки
-│   ├── gateway/             # Nginx reverse proxy / API Gateway (:8088)
+│   ├── gateway/             # Nginx reverse proxy / API Gateway (:8087)
 │   ├── api-rest/            # FastAPI: REST, Redis cache (X-Cache), Chaos и legacy WS /ws/orders
 │   ├── graphql-api/         # Strawberry GraphQL
 │   ├── grpc-service/        # gRPC + Server Reflection

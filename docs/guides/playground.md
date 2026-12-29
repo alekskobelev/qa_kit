@@ -26,4 +26,4 @@
 
 ## Настройка адресов
 
-Адреса сервисов настраиваются в меню **Среда запросов** и сохраняются в браузере (например, при переключении на API Gateway `http://localhost:8088/api`). Контейнер можно проверить командами `docker compose ps playground` и `docker compose logs --tail 100 playground`.
+Адреса сервисов настраиваются в меню **Среда запросов** и сохраняются в браузере (например, при переключении на API Gateway `http://localhost:8087/api`). Контейнер можно проверить командами `docker compose ps playground` и `docker compose logs --tail 100 playground`.

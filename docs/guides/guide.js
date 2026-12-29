@@ -296,17 +296,37 @@
             btn.textContent = "Копировать";
             btn.addEventListener("click", async () => {
                 const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+                let copied = false;
                 try {
-                    await navigator.clipboard.writeText(code);
+                    if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(code);
+                        copied = true;
+                    }
+                } catch {}
+                if (!copied) {
+                    try {
+                        const ta = document.createElement("textarea");
+                        ta.value = code;
+                        ta.setAttribute("readonly", "");
+                        ta.style.position = "fixed";
+                        ta.style.opacity = "0";
+                        document.body.appendChild(ta);
+                        ta.select();
+                        copied = document.execCommand("copy");
+                        document.body.removeChild(ta);
+                    } catch {}
+                }
+                if (copied) {
                     btn.textContent = "Скопировано ✓";
                     btn.classList.add("copied");
-                } catch {
+                } else {
                     btn.textContent = "Ошибка";
                 }
-                setTimeout(() => {
+                clearTimeout(Number(btn.dataset.copyTimer || 0));
+                btn.dataset.copyTimer = String(setTimeout(() => {
                     btn.textContent = "Копировать";
                     btn.classList.remove("copied");
-                }, 1500);
+                }, 1500));
             });
             wrapper.appendChild(btn);
         }

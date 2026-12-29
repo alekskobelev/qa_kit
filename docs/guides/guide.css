@@ -18,12 +18,13 @@
 
 html {
     scroll-behavior: smooth;
-    scroll-padding-top: 86px;
+    scroll-padding-top: 108px;
 }
 
 :focus-visible {
-    outline: 3px solid rgba(231, 122, 91, 0.65);
+    outline: 3px solid #102c3b;
     outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.92);
 }
 
 body {
@@ -49,7 +50,14 @@ a:hover {
     top: 0;
     border-bottom: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .topbar {
+        background: #ffffff;
+    }
 }
 
 .topbar-inner {
@@ -86,6 +94,7 @@ a:hover {
     font-size: 13px;
     font-weight: 650;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .topnav a:hover {
@@ -348,6 +357,17 @@ a:hover {
     .guide-content table {
         display: block;
         overflow-x: auto;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 860px) {
+    .guide-content table {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+    }
+    .guide-content th {
         white-space: nowrap;
     }
 }

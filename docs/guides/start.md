@@ -83,20 +83,20 @@ docker compose up -d --build
 
 При первом запуске Docker скачает образы и соберёт локальные сервисы. Это может занять несколько минут. `-d` запускает контейнеры в фоне; смотрите состояние через `docker compose ps`, а логи — через `docker compose logs -f`.
 
-Стенд готов, когда вы увидите сообщения вроде:
+Проверить готовность стенда можно так:
 
 * `docker compose ps` показывает состояние контейнеров; PostgreSQL, Kafka и API должны перейти в `healthy`/`running`.
-* Портал доступен на http://localhost:8090, Playground — http://localhost:8091.
+* Портал доступен на http://localhost:8090, единый шлюз (API Gateway) — http://localhost:8087, Playground — http://localhost:8091.
 
 ### 4.2. Остановка стенда
 
-При запуске в foreground остановите Compose:
+Если стенд запущен в foreground (без флага `-d`), остановите Compose клавишами:
 
 ```
 CTRL + C
 ```
 
-или выполните:
+Если стенд запущен в фоне (`-d`), выполните:
 
 ```
 docker compose down
@@ -166,10 +166,11 @@ docker compose down -v
 
 ## 7. Точки входа после запуска
 
-### 7.1. Портал проекта и тренажёр заказов
+### 7.1. Портал проекта, API Gateway и тренажёр заказов
 
 ```
 http://localhost:8090
+http://localhost:8087
 http://localhost:8090/trainer.html
 ```
 

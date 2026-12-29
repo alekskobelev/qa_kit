@@ -152,6 +152,7 @@
 
         .arch-svg {
             width: 100%;
+            min-width: 600px;
             height: auto;
             display: block;
         }
@@ -336,10 +337,9 @@
             border-radius: 999px;
             font-size: 10px;
             font-weight: 800;
-            background: rgba(16, 44, 59, 0.85);
+            background: rgba(16, 44, 59, 0.92);
             color: #fff3d4;
-            border: 1px solid rgba(240, 191, 98, 0.5);
-            backdrop-filter: blur(6px);
+            border: 1px solid rgba(240, 191, 98, 0.55);
         }
 
         .product-sticker.hot { background: rgba(190, 62, 42, 0.9); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
@@ -582,7 +582,14 @@
         }
 
         .btn-xs.muted-op {
-            opacity: 0.52;
+            border-style: dashed;
+            border-color: #94a3b8;
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .btn-xs.muted-op:hover {
+            border-color: var(--forest-dark);
+            color: var(--forest-dark);
         }
 
         .ref-links {
@@ -592,6 +599,8 @@
 
         .ref-link-row {
             display: flex;
+            flex-wrap: wrap;
+            min-width: 0;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
@@ -803,11 +812,14 @@
 
         /* --- State Machine SVG --- */
         .fsm-svg { width: 100%; height: auto; display: block; }
-        .fsm-node { cursor: pointer; }
+        .fsm-node[role="button"] { cursor: pointer; }
         .fsm-node rect { transition: all 160ms ease; }
+        .fsm-node:focus-visible { outline: none; }
+        .fsm-node:focus-visible rect { stroke: #102c3b; stroke-width: 3.2px; }
         .fsm-node.current rect { stroke: #102c3b; stroke-width: 2.5px; fill: #d8f2e7; }
         .fsm-node.allowed rect { stroke: #176957; stroke-dasharray: 4 2; fill: #ffffff; }
-        .fsm-node.blocked rect { opacity: 0.72; }
+        .fsm-node.blocked rect { stroke-dasharray: 3 3; fill: #f1f5f9; }
+        .fsm-node.busy { pointer-events: none; }
 
         .timeline {
             list-style: none;
@@ -955,6 +967,7 @@
             color: var(--ink);
             font-size: 12px;
             line-height: 1.45;
+            overflow-wrap: anywhere;
         }
         .feedback-banner.error {
             border-color: #fecaca;
@@ -1053,6 +1066,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
     <div class="topbar">
         <div class="page topbar-inner">
             <a class="brand" href="/" aria-label="QA Kit — на главную портала">
@@ -1063,15 +1077,14 @@
                 </span>
             </a>
             <nav class="topnav" aria-label="Навигация тренажёра">
-                <a href="/">← Каталог сервисов</a>
+                <a href="/">← Каталог</a>
                 <a class="active" href="/trainer.html">Тренажёр</a>
-                <a href="#architecture">Схема и графики</a>
                 <a href="#shop">Витрина</a>
-                <a href="#orders">Заказы и инспектор</a>
+                <a href="#orders">Заказы</a>
                 <a href="#chaos-quests">Сбои и квесты</a>
+                <a href="#architecture">Схема</a>
+                <a href="/docs/README.html">Гайды</a>
                 <a href="http://localhost:8091" target="_blank" rel="noopener noreferrer">Playground ↗</a>
-                <a href="http://localhost:8089" target="_blank" rel="noopener noreferrer">Redis UI ↗</a>
-                <a href="http://localhost:16686/search?service=api-rest" target="_blank" rel="noopener noreferrer">Jaeger ↗</a>
             </nav>
         </div>
     </div>
@@ -1141,13 +1154,14 @@
             </div>
         </header>
 
+        <main id="main-content">
         <section class="pulse-bar" aria-label="Живой статус сервисов">
-            <div class="pulse-items" id="pulse-items">
-                <span class="pulse-chip"><span class="pulse-dot"></span>Проверка сервисов…</span>
+            <div class="pulse-items" id="pulse-items" aria-live="polite">
+                <span class="pulse-chip"><span class="pulse-dot" aria-hidden="true"></span>Проверка сервисов…</span>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <span class="pulse-chip" id="cache-badge">X-Cache: —</span>
-                <button type="button" class="btn-xs" id="pulse-refresh">Обновить статус</button>
+                <span class="pulse-chip" id="cache-badge" data-testid="cache-badge">X-Cache: —</span>
+                <button type="button" class="btn-xs" id="pulse-refresh" data-testid="pulse-refresh">Обновить статус</button>
             </div>
         </section>
 
@@ -1169,7 +1183,7 @@
                             <button type="button" class="btn-xs" id="quest-reset-top">Начать заново</button>
                         </div>
                     </div>
-                    <div class="xp-track" aria-label="Прогресс опыта квеста">
+                    <div class="xp-track" id="quest-xp-track" role="progressbar" aria-label="Прогресс опыта квеста" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
                         <div class="xp-fill" id="quest-xp-bar"></div>
                     </div>
                     <div class="chapter-pills" id="quest-chapter-pills"></div>
@@ -1235,56 +1249,56 @@
                             <g class="arch-node" id="node-browser">
                                 <rect x="8" y="82" width="110" height="60" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
                                 <text x="63" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Браузер</text>
-                                <text x="63" y="125" text-anchor="middle" font-size="10" fill="#64757a">Тренажёр :8090</text>
+                                <text x="63" y="125" text-anchor="middle" font-size="10" fill="#334155" id="svg-browser-sub">Тренажёр :8090</text>
                             </g>
 
                             <g class="arch-node" id="node-api">
                                 <rect x="168" y="78" width="126" height="68" rx="14" fill="#ffffff" stroke="#176957" stroke-width="1.8" />
                                 <text x="231" y="106" text-anchor="middle" font-size="12.5" font-weight="800" fill="#102c3b">REST API</text>
                                 <text x="231" y="123" text-anchor="middle" font-size="10" fill="#176957">FastAPI :8000</text>
-                                <text x="231" y="137" text-anchor="middle" font-size="9.5" fill="#64757a" id="svg-api-sub">готов</text>
+                                <text x="231" y="137" text-anchor="middle" font-size="9.5" fill="#334155" id="svg-api-sub">готов</text>
                             </g>
 
                             <g class="arch-node" id="node-pg">
                                 <rect x="372" y="12" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
                                 <text x="441" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">PostgreSQL 18</text>
-                                <text x="441" y="52" text-anchor="middle" font-size="10" fill="#64757a">orders / items / events</text>
+                                <text x="441" y="52" text-anchor="middle" font-size="10" fill="#334155">orders / items / events</text>
                             </g>
 
                             <g class="arch-node" id="node-redis">
                                 <rect x="372" y="85" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
                                 <text x="441" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Redis Кэш</text>
-                                <text x="441" y="124" text-anchor="middle" font-size="10" fill="#64757a" id="svg-redis-sub">order:{id} · :8089</text>
+                                <text x="441" y="124" text-anchor="middle" font-size="10" fill="#334155" id="svg-redis-sub">order:{id} · :8089</text>
                             </g>
 
                             <g class="arch-node" id="node-mock">
                                 <rect x="372" y="156" width="138" height="54" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
                                 <text x="441" y="179" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">WireMock :8085</text>
-                                <text x="441" y="195" text-anchor="middle" font-size="10" fill="#64757a" id="svg-mock-sub">Оплата и доставка</text>
+                                <text x="441" y="195" text-anchor="middle" font-size="10" fill="#334155" id="svg-mock-sub">Оплата и доставка</text>
                             </g>
 
                             <g class="arch-node" id="node-kafka">
                                 <rect x="548" y="82" width="94" height="60" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
                                 <text x="595" y="107" text-anchor="middle" font-size="12" font-weight="700" fill="#172b32">Kafka</text>
-                                <text x="595" y="123" text-anchor="middle" font-size="10" fill="#64757a">order_events</text>
+                                <text x="595" y="123" text-anchor="middle" font-size="10" fill="#334155">order_events</text>
                             </g>
 
                             <g class="arch-node" id="node-ws">
                                 <rect x="684" y="18" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
                                 <text x="737" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">WebSocket</text>
-                                <text x="737" y="54" text-anchor="middle" font-size="9.5" fill="#64757a">/ws/orders</text>
+                                <text x="737" y="54" text-anchor="middle" font-size="9.5" fill="#334155">/ws/orders</text>
                             </g>
 
                             <g class="arch-node" id="node-jaeger">
                                 <rect x="684" y="88" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
                                 <text x="737" y="110" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">Jaeger</text>
-                                <text x="737" y="124" text-anchor="middle" font-size="9.5" fill="#64757a">Трейсы :16686</text>
+                                <text x="737" y="124" text-anchor="middle" font-size="9.5" fill="#334155">Трейсы :16686</text>
                             </g>
 
                             <g class="arch-node" id="node-sentry">
                                 <rect x="684" y="158" width="106" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
                                 <text x="737" y="180" text-anchor="middle" font-size="11.5" font-weight="700" fill="#172b32">Sentry</text>
-                                <text x="737" y="194" text-anchor="middle" font-size="9.5" fill="#64757a">Ошибки :9999</text>
+                                <text x="737" y="194" text-anchor="middle" font-size="9.5" fill="#334155">Ошибки :9999</text>
                             </g>
                         </svg>
                     </div>
@@ -1392,7 +1406,7 @@
                     </div>
 
                     <div class="t-field">
-                        <label id="shop-cart-label" for="shop-cart">Корзина</label>
+                        <span id="shop-cart-label" style="font-size:12px; font-weight:700; color:var(--ink);">Корзина</span>
                         <ul class="cart-list" id="shop-cart" aria-labelledby="shop-cart-label">
                             <li style="color:var(--muted); justify-content:center;">Добавьте товары с витрины слева</li>
                         </ul>
@@ -1415,7 +1429,7 @@
                         <div class="summary-row summary-total"><span>Ожидаемый итог:</span><span id="sum-total">0.00 RUB</span></div>
                     </div>
 
-                    <button type="button" class="btn-xs primary" style="width:100%; padding:10px 14px; font-size:13px;" id="shop-create">
+                    <button type="button" class="button button-forest" style="width:100%;" id="shop-create" data-testid="shop-create">
                         Оформить заказ (POST /orders)
                     </button>
                     <p class="quest-inline-hint" id="shop-quest-hint">🕵️ Подсказка квеста: соберите 2+ товара из разных категорий (например, Электроника + Книги).</p>
@@ -1490,7 +1504,7 @@
                     </div>
 
                     <!-- Interactive State Machine SVG -->
-                    <svg class="fsm-svg" viewBox="0 0 430 132" role="img" aria-label="Диаграмма переходов статусов заказа">
+                    <svg class="fsm-svg" viewBox="0 0 430 132" role="group" aria-label="Диаграмма переходов статусов заказа">
                         <defs>
                             <marker id="fsmArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#64757a" />
@@ -1528,9 +1542,9 @@
                     <div class="feedback-banner" id="orders-feedback" role="status" aria-live="polite" hidden></div>
 
                     <div class="tabs" role="tablist" aria-label="Вкладки инспектора заказа">
-                        <button type="button" class="tab-btn active" id="tab-btn-details" role="tab" aria-selected="true" aria-controls="tab-details" data-tab="details">Детали и действия</button>
-                        <button type="button" class="tab-btn" id="tab-btn-events" role="tab" aria-selected="false" aria-controls="tab-events" data-tab="events">События (PostgreSQL)</button>
-                        <button type="button" class="tab-btn" id="tab-btn-http" role="tab" aria-selected="false" aria-controls="tab-http" data-tab="http">HTTP / cURL</button>
+                        <button type="button" class="tab-btn active" id="tab-btn-details" role="tab" aria-selected="true" tabindex="0" aria-controls="tab-details" data-tab="details">Детали и действия</button>
+                        <button type="button" class="tab-btn" id="tab-btn-events" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-events" data-tab="events">События (PostgreSQL)</button>
+                        <button type="button" class="tab-btn" id="tab-btn-http" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-http" data-tab="http">HTTP / cURL</button>
                     </div>
 
                     <div id="tab-details" role="tabpanel" aria-labelledby="tab-btn-details">
@@ -1619,7 +1633,7 @@
                             <span><strong>Swagger / Gateway</strong><br><span style="color:var(--muted); font-size:11px;">Контракты REST и прокси <code>/api</code></span></span>
                             <span style="display:flex; gap:5px;">
                                 <a class="btn-xs" href="http://localhost:8000/docs" target="_blank" rel="noopener noreferrer">Swagger ↗</a>
-                                <a class="btn-xs" href="http://localhost:8088/api/docs" target="_blank" rel="noopener noreferrer">:8088 ↗</a>
+                                <a class="btn-xs" href="http://localhost:8087/api/docs" target="_blank" rel="noopener noreferrer">:8087 ↗</a>
                             </span>
                         </div>
                         <div class="ref-link-row">
@@ -1645,6 +1659,7 @@
                 </div>
             </div>
         </section>
+        </main>
 
         <footer>
             <span>QA Kit · Интерактивный тренажёр заказов</span>
@@ -1659,15 +1674,32 @@
     <script src="/assets/common.js"></script>
     <script>
         (function initDedicatedTrainer() {
-            const { getHost, esc, rewriteLocalhostLinks, fetchWithTimeout, checkHealthPulse } = window.QAKitPortal;
+            const { getHost, getProtocol, isGatewayOrigin, esc, rewriteLocalhostLinks, fetchWithTimeout, checkHealthPulse, copyText } = window.QAKitPortal;
             const host = getHost();
-            const isGateway = window.location.port === "8088";
-            const API = isGateway ? "/api" : `http://${host}:8000`;
-            const MOCK_BASE = isGateway ? "/mock" : `http://${host}:8085`;
+            const proto = getProtocol();
+            const wsProto = proto === "https:" ? "wss:" : "ws:";
+            const isGateway = isGatewayOrigin();
+            const API = isGateway ? "/api" : `${proto}//${host}:8000`;
+            const MOCK_BASE = isGateway ? "/mock" : `${proto}//${host}:8085`;
             const WS_URL = isGateway
-                ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/api/ws/orders`
-                : `ws://${host}:8000/ws/orders`;
+                ? `${wsProto}//${window.location.host}/api/ws/orders`
+                : `${wsProto}//${host}:8000/ws/orders`;
             const MISSIONS_KEY = "qa-kit-quest-v3";
+
+            function scrollToEl(el) {
+                if (!el) return;
+                const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+            }
+
+            const svgBrowserSub = document.getElementById("svg-browser-sub");
+            if (svgBrowserSub) {
+                svgBrowserSub.textContent = isGateway ? "Шлюз :8087" : `Тренажёр :${window.location.port || (proto === "https:" ? "443" : "80")}`;
+            }
+            const curlInitBox = document.getElementById("http-curl-box");
+            if (curlInitBox) {
+                curlInitBox.textContent = `curl ${new URL(`${API}/orders`, window.location.origin).href}`;
+            }
 
             const CHAPTERS = [
                 {
@@ -1720,31 +1752,31 @@
                 electronics: {
                     label: "Электроника",
                     img: "/assets/img/cat-electronics.jpg",
-                    titles: ["Смарт-часы QA Pulse", "Наушники Debug Air", "Смартфон Neo Test", "Планшет SpecPad"],
+                    titles: ["Смарт-часы «Пульс QA»", "Наушники «Чистый звук»", "Смартфон «Нео Тест»", "Планшет «СпекПад»"],
                     desc: "Гаджеты для проверки корзины, доставки и статусов оплаты.",
                 },
                 books: {
                     label: "Книги",
                     img: "/assets/img/cat-books.jpg",
-                    titles: ["Справочник API Testing", "Искусство поиска багов", "Автотесты без боли", "Микросервисы и Kafka"],
+                    titles: ["Справочник по тестированию API", "Искусство поиска багов", "Автотесты без боли", "Микросервисы и Kafka"],
                     desc: "Профильная литература QA для сборки тестового комплекта.",
                 },
                 clothes: {
                     label: "Одежда и мерч",
                     img: "/assets/img/cat-clothes.jpg",
-                    titles: ["Худи Bug Hunter", "Свитшот Green Build", "Кепка Sprint Master", "Футболка 200 OK"],
+                    titles: ["Худи «Охотник за багами»", "Свитшот «Зелёный билд»", "Кепка «Мастер спринта»", "Футболка «200 OK»"],
                     desc: "Фирменный мерч команды тестирования с доставкой QA Express.",
                 },
                 sport: {
                     label: "Спорт и драйв",
                     img: "/assets/img/cat-sport.jpg",
-                    titles: ["Кроссовки Agile Run", "Бутылка SLA 750 мл", "Гиря Load Test", "Трекер Uptime Fit"],
+                    titles: ["Кроссовки «Гибкий старт»", "Бутылка «SLA 750 мл»", "Гиря «Нагрузочный тест»", "Фитнес-трекер «Аптайм»"],
                     desc: "Инвентарь для нагрузочных тренировок и быстрых релизов.",
                 },
                 home: {
                     label: "Для дома",
                     img: "/assets/img/cat-home.jpg",
-                    titles: ["Лампа Night Deploy", "Кружка Hotfix Mug", "Суккулент Zen QA", "Плед Zero Downtime"],
+                    titles: ["Лампа «Ночной деплой»", "Кружка «Горячий фикс»", "Суккулент «Дзен QA»", "Плед «Без простоя»"],
                     desc: "Уютные вещи для комфортной отладки и дежурств.",
                 },
             };
@@ -1778,7 +1810,7 @@
                 };
             }
 
-            rewriteLocalhostLinks(document);
+            rewriteLocalhostLinks(document, { openExternalBlank: true });
 
             let customersList = [];
             let productsList = [];
@@ -1795,7 +1827,14 @@
             let latencies = [];
             let wsEvents = [];
             let wsSocket = null;
-            let lastCurl = `curl ${API}/orders`;
+            let wsReconnectTimer = 0;
+            let wsRetryAttempt = 0;
+            let wsManualClose = false;
+            let isOrderActionBusy = false;
+            let productSearchTimer = 0;
+            let payAttemptKey = null;
+            let payAttemptOrderId = null;
+            let lastCurl = `curl ${new URL(`${API}/orders`, window.location.origin).href}`;
             let chaosState = {};
             let missions = {};
             let emptyOrderArmed = false;
@@ -1804,7 +1843,8 @@
             let shippingDebounceTimer = 0;
 
             try {
-                missions = JSON.parse(localStorage.getItem(MISSIONS_KEY) || "{}");
+                const parsed = JSON.parse(localStorage.getItem(MISSIONS_KEY) || "{}");
+                missions = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
             } catch {
                 missions = {};
             }
@@ -1871,6 +1911,8 @@
                 document.getElementById("kpi-missions").textContent = String(done);
                 document.getElementById("quest-xp").textContent = String(xp);
                 document.getElementById("quest-xp-bar").style.width = `${pct}%`;
+                const xpTrack = document.getElementById("quest-xp-track");
+                if (xpTrack) xpTrack.setAttribute("aria-valuenow", String(xp));
                 document.getElementById("quest-rank-badge").textContent = RANKS[Math.min(done, RANKS.length - 1)];
 
                 const activeIdx = CHAPTERS.findIndex((c) => !missions[c.key]);
@@ -1882,8 +1924,7 @@
                 }).join("");
                 pillsWrap.querySelectorAll("[data-chapter-target]").forEach((btn) => {
                     btn.addEventListener("click", () => {
-                        const target = document.querySelector(btn.dataset.chapterTarget);
-                        if (target) target.scrollIntoView({ behavior: "smooth" });
+                        scrollToEl(document.querySelector(btn.dataset.chapterTarget));
                     });
                 });
 
@@ -1985,11 +2026,15 @@
 
             async function apiFetch(path, options = {}) {
                 const url = `${API}${path}`;
+                const absUrl = new URL(url, window.location.origin).href;
                 const method = (options.method || "GET").toUpperCase();
+                const preserveHttpLog = Boolean(options.preserveHttpLog);
+                const fetchOpts = { ...options };
+                delete fetchOpts.preserveHttpLog;
                 const t0 = performance.now();
                 let res;
                 try {
-                    res = await fetchWithTimeout(url, { ...options, timeoutMs: options.timeoutMs || 15000 });
+                    res = await fetchWithTimeout(url, { ...fetchOpts, timeoutMs: fetchOpts.timeoutMs || 15000 });
                 } catch (err) {
                     const ms = Math.max(1, Math.round(performance.now() - t0));
                     recordLatency(ms, 0);
@@ -2012,30 +2057,25 @@
                 let data = null;
                 try { data = JSON.parse(text); } catch { data = text; }
 
-                const curlParts = [`curl -i -X ${method} ${curlQuote(url)}`];
-                if (options.headers && options.headers["Content-Type"]) {
-                    curlParts.push(`-H ${curlQuote(`Content-Type: ${options.headers["Content-Type"]}`)}`);
+                if (!preserveHttpLog) {
+                    const curlParts = [`curl -i -X ${method} ${curlQuote(absUrl)}`];
+                    if (fetchOpts.headers) {
+                        for (const [hk, hv] of Object.entries(fetchOpts.headers)) {
+                            if (hk.toLowerCase() === "content-type" || hk.toLowerCase() === "idempotency-key") {
+                                curlParts.push(`-H ${curlQuote(`${hk}: ${hv}`)}`);
+                            }
+                        }
+                    }
+                    if (fetchOpts.body) {
+                        curlParts.push(`-d ${curlQuote(fetchOpts.body)}`);
+                    }
+                    lastCurl = curlParts.join(" \\\n  ");
+                    document.getElementById("http-meta").textContent = `${method} ${path} · HTTP ${res.status} · ${ms} мс${xCache ? ` · X-Cache=${xCache}` : ""}`;
+                    document.getElementById("http-curl-box").textContent = lastCurl;
+                    document.getElementById("http-resp-box").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
                 }
-                if (options.body) {
-                    curlParts.push(`-d ${curlQuote(options.body)}`);
-                }
-                lastCurl = curlParts.join(" \\\n  ");
-                document.getElementById("http-meta").textContent = `${method} ${path} · HTTP ${res.status} · ${ms} мс${xCache ? ` · X-Cache=${xCache}` : ""}`;
-                document.getElementById("http-curl-box").textContent = lastCurl;
-                document.getElementById("http-resp-box").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
 
                 return { res, data, ms, xCache };
-            }
-
-            function categoryIconSvg(cat) {
-                const key = (cat || "").toLowerCase();
-                if (key.includes("электрон") || key.includes("elec") || key.includes("tech")) {
-                    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>`;
-                }
-                if (key.includes("книг") || key.includes("book")) {
-                    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
-                }
-                return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`;
             }
 
             async function loadCatalog() {
@@ -2057,7 +2097,17 @@
                         const restPages = await Promise.all(
                             Array.from({ length: totalProdPages - 1 }, (_, i) =>
                                 fetchWithTimeout(`${API}/products?page=${i + 2}&per_page=200`, { timeoutMs: 10000 })
-                                    .then((r) => (r.ok ? r.json() : []))
+                                    .then((r) => {
+                                        if (!r.ok) {
+                                            console.warn(`Failed to load products page ${i + 2}: HTTP ${r.status}`);
+                                            return [];
+                                        }
+                                        return r.json();
+                                    })
+                                    .catch((err) => {
+                                        console.warn(`Failed to load products page ${i + 2}:`, err);
+                                        return [];
+                                    })
                             )
                         );
                         for (const extra of restPages) {
@@ -2068,7 +2118,7 @@
                     productsMap = new Map(productsList.map((p) => [p.id, p]));
 
                     const cSel = document.getElementById("shop-customer");
-                    cSel.innerHTML = customersList.map((c) => `<option value="${c.id}">${esc(c.name)} (${esc(c.city)})</option>`).join("");
+                    cSel.innerHTML = customersList.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.city)})</option>`).join("");
                     updateCustomerMeta();
 
                     const cats = ["all", ...new Set(productsList.map((p) => p.category).filter(Boolean))];
@@ -2120,10 +2170,10 @@
                     return;
                 }
                 grid.innerHTML = filtered.map((p) => `
-                    <article class="product-card" data-card-pid="${p.id}">
+                    <article class="product-card" data-card-pid="${esc(p.id)}">
                         <div class="product-cover-wrap">
-                            <img class="product-cover" src="${esc(p.displayImg)}" width="640" height="360" alt="${esc(p.displayCategory)}" loading="lazy">
-                            ${p.sticker ? `<span class="product-sticker ${p.sticker.cls}">${esc(p.sticker.text)}</span>` : ""}
+                            <img class="product-cover" src="${esc(p.displayImg)}" width="640" height="360" alt="" decoding="async" loading="lazy">
+                            ${p.sticker ? `<span class="product-sticker ${esc(p.sticker.cls)}">${esc(p.sticker.text)}</span>` : ""}
                         </div>
                         <div class="product-body">
                             <div class="product-top">
@@ -2131,11 +2181,11 @@
                                 <span class="sku-tag">${esc(p.sku)}</span>
                             </div>
                             <div class="product-title">${esc(p.displayTitle)}</div>
-                            <div class="product-alias">${p.title === p.displayTitle ? `БД: products #${p.id}` : `БД: ${esc(p.title)}`}</div>
+                            <div class="product-alias">${p.title === p.displayTitle ? `БД: products #${esc(p.id)}` : `БД: ${esc(p.title)}`}</div>
                             <div class="product-desc">${esc(p.displayDesc)}</div>
                             <div class="product-foot" style="margin-top:auto; padding-top:4px;">
                                 <span class="product-price">${Number(p.price).toFixed(2)} RUB</span>
-                                <button type="button" class="btn-xs primary" data-add-pid="${p.id}">+ В корзину</button>
+                                <button type="button" class="btn-xs primary" data-add-pid="${esc(p.id)}" aria-label="Добавить ${esc(p.displayTitle)} в корзину">+ В корзину</button>
                             </div>
                         </div>
                     </article>
@@ -2146,8 +2196,7 @@
                         const card = btn.closest(".product-card");
                         if (card) {
                             card.classList.remove("pop-added");
-                            void card.offsetWidth;
-                            card.classList.add("pop-added");
+                            requestAnimationFrame(() => card.classList.add("pop-added"));
                         }
                     });
                 });
@@ -2155,8 +2204,15 @@
 
             function addToCart(pid) {
                 const existing = cart.find((item) => item.product_id === pid);
-                if (existing) existing.quantity += 1;
-                else cart.push({ product_id: pid, quantity: 1 });
+                if (existing) {
+                    if (existing.quantity >= 100) {
+                        showFeedback("shop-feedback", "Максимум 100 шт. одной позиции в заказе.", "warn");
+                        return;
+                    }
+                    existing.quantity += 1;
+                } else {
+                    cart.push({ product_id: pid, quantity: 1 });
+                }
                 emptyOrderArmed = false;
                 showFeedback("shop-feedback", "");
                 renderCart();
@@ -2164,7 +2220,8 @@
 
             function scheduleShippingQuote(city) {
                 const key = city.trim().toLowerCase();
-                if (!key || shippingCache.has(key)) return;
+                const cached = shippingCache.get(key);
+                if (!key || (cached && cached.ok)) return;
                 clearTimeout(shippingDebounceTimer);
                 shippingDebounceTimer = setTimeout(() => {
                     fetchShippingQuote(city.trim());
@@ -2179,10 +2236,9 @@
                 }
                 const controller = new AbortController();
                 shippingAbortController = controller;
-                const timer = setTimeout(() => controller.abort(), 5000);
                 try {
                     const url = `${MOCK_BASE}/shipping/quote?city=${encodeURIComponent(city.trim())}`;
-                    const res = await fetch(url, { signal: controller.signal });
+                    const res = await fetchWithTimeout(url, { timeoutMs: 5000, signal: controller.signal });
                     if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     const quote = await res.json();
                     shippingCache.set(key, {
@@ -2196,12 +2252,12 @@
                     if (err && err.name === "AbortError" && shippingAbortController !== controller) {
                         return;
                     }
-                    shippingCache.set(key, {
-                        ok: false,
-                        error: err?.message || "WireMock недоступен",
-                    });
+                    console.warn("WireMock shipping quote failed:", err);
+                    shippingCache.delete(key);
+                    document.getElementById("sum-shipping-meta").textContent = `WireMock недоступен (${err?.message || "ошибка"}); итого без предрасчёта`;
+                    document.getElementById("sum-shipping").textContent = "— RUB";
+                    return;
                 } finally {
-                    clearTimeout(timer);
                     if (shippingAbortController === controller) {
                         shippingAbortController = null;
                     }
@@ -2224,8 +2280,8 @@
                             <span><strong>${esc(title)}</strong><br><span style="color:var(--muted)">${(price * item.quantity).toFixed(2)} RUB</span></span>
                             <span class="cart-qty">
                                 <button type="button" class="btn-xs" data-dec="${idx}" aria-label="Уменьшить количество ${esc(title)}">−</button>
-                                <strong>${item.quantity}</strong>
-                                <button type="button" class="btn-xs" data-inc="${idx}" aria-label="Увеличить количество ${esc(title)}">+</button>
+                                <strong>${esc(item.quantity)}</strong>
+                                <button type="button" class="btn-xs" data-inc="${idx}" ${item.quantity >= 100 ? "disabled" : ""} aria-label="Увеличить количество ${esc(title)}">+</button>
                                 <button type="button" class="btn-xs danger" data-rm="${idx}" aria-label="Удалить ${esc(title)} из корзины">✕</button>
                             </span>
                         </li>`;
@@ -2265,8 +2321,11 @@
                     renderCart();
                 }));
                 ul.querySelectorAll("[data-inc]").forEach((b) => b.addEventListener("click", () => {
-                    cart[Number(b.dataset.inc)].quantity += 1;
-                    renderCart();
+                    const item = cart[Number(b.dataset.inc)];
+                    if (item && item.quantity < 100) {
+                        item.quantity += 1;
+                        renderCart();
+                    }
                 }));
                 ul.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => {
                     cart.splice(Number(b.dataset.rm), 1);
@@ -2285,13 +2344,14 @@
                 emptyOrderArmed = false;
                 const cid = Number(document.getElementById("shop-customer").value || 0) || null;
                 const cust = customersList.find((c) => c.id === cid);
-                const city = document.getElementById("shop-city").value.trim() || null;
+                const city = document.getElementById("shop-city").value.trim();
+                const submittedItems = cart.map((item) => ({ ...item }));
                 const payload = {
                     customer: cust ? cust.name : "QA Learner",
                     customer_id: cid,
                     city,
                     comment: document.getElementById("shop-comment").value.trim() || null,
-                    items: cart,
+                    items: submittedItems,
                 };
                 showFeedback("shop-feedback", "");
                 await withBusyButton(createBtn, "Оформление заказа…", async () => {
@@ -2317,10 +2377,16 @@
                         } else if (hadItems && !missions.order) {
                             showFeedback("shop-feedback", `Заказ #${data.id} создан (${data.total_amount} ${data.currency || "RUB"}). Для Главы 1 квеста добавьте 2+ товара из разных категорий и город!`, "warn");
                         }
-                        cart = [];
+                        for (const sent of submittedItems) {
+                            const idx = cart.findIndex((c) => c.product_id === sent.product_id);
+                            if (idx >= 0) {
+                                cart[idx].quantity -= sent.quantity;
+                                if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+                            }
+                        }
                         renderCart();
                         ordersPage = 1;
-                        await loadOrders(data.id);
+                        await loadOrders(data.id, { preserveHttpLog: true });
                     } catch (err) {
                         highlightArchitecture(["node-browser", "node-api"], `Ошибка создания заказа: ${err.message}`, true);
                         showFeedback("shop-feedback", `Ошибка создания заказа: ${err.message}`, "error");
@@ -2328,12 +2394,29 @@
                 });
             }
 
-            async function loadOrders(selectId = null) {
+            function clearInspector() {
+                selectedOrder = null;
+                document.getElementById("insp-title").textContent = "Инспектор заказа";
+                const badge = document.getElementById("insp-status-badge");
+                badge.className = "st-badge";
+                badge.textContent = "Не выбран";
+                document.getElementById("insp-details-body").textContent = "Нет подходящих заказов по выбранному фильтру.";
+                document.getElementById("insp-events-list").innerHTML = `<li style="color:var(--muted);">Выберите заказ для загрузки <code>order_events</code>.</li>`;
+                document.querySelectorAll(".fsm-node").forEach((node) => {
+                    node.classList.remove("current", "allowed", "blocked");
+                    node.removeAttribute("aria-current");
+                });
+                document.getElementById("fsm-hint").textContent = "Нажмите на заказ в таблице слева";
+            }
+
+            async function loadOrders(selectId = null, opts = {}) {
                 const tbody = document.getElementById("orders-tbody");
                 try {
                     const qs = new URLSearchParams({ page: String(ordersPage), per_page: "8" });
                     if (selectedOrderStatus) qs.set("status", selectedOrderStatus);
-                    const { res, data } = await apiFetch(`/orders?${qs.toString()}`);
+                    const { res, data } = await apiFetch(`/orders?${qs.toString()}`, {
+                        preserveHttpLog: Boolean(opts.preserveHttpLog),
+                    });
                     if (!res.ok) {
                         throw new Error(`HTTP ${res.status}`);
                     }
@@ -2348,7 +2431,19 @@
                     renderStatusBars();
 
                     if (!ordersList.length) {
-                        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Заказов по выбранному фильтру нет.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Заказов по выбранному фильтру нет. <button type="button" class="btn-xs" id="orders-reset-filter">Сбросить фильтр</button></td></tr>`;
+                        const resetFilterBtn = document.getElementById("orders-reset-filter");
+                        if (resetFilterBtn) {
+                            resetFilterBtn.addEventListener("click", () => {
+                                selectedOrderStatus = "";
+                                ordersPage = 1;
+                                document.querySelectorAll("#order-status-filters [data-status]").forEach((b) => {
+                                    b.setAttribute("aria-pressed", String(b.dataset.status === ""));
+                                });
+                                loadOrders();
+                            });
+                        }
+                        clearInspector();
                         return;
                     }
 
@@ -2357,20 +2452,20 @@
                         const isSel = o.id === targetId;
                         const itemsCnt = (o.items || []).length;
                         const pays = (o.payments || []).map((p) => p.status).join(", ") || "—";
-                        const quickBtns = [`<button type="button" class="btn-xs" data-op="cache" data-id="${o.id}">Кэш</button>`];
+                        const quickBtns = [`<button type="button" class="btn-xs" data-op="cache" data-id="${esc(o.id)}" aria-label="Проверить кэш заказа #${esc(o.id)}">Кэш</button>`];
                         if (o.status === "created") {
-                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="pay" data-id="${o.id}">Оплатить</button>`);
+                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="pay" data-id="${esc(o.id)}" aria-label="Оплатить заказ #${esc(o.id)}">Оплатить</button>`);
                         } else if (o.status === "paid") {
-                            quickBtns.push(`<button type="button" class="btn-xs" data-op="ship" data-id="${o.id}">Отгрузить</button>`);
+                            quickBtns.push(`<button type="button" class="btn-xs" data-op="ship" data-id="${esc(o.id)}" aria-label="Отгрузить заказ #${esc(o.id)}">Отгрузить</button>`);
                         } else if (o.status === "shipped") {
-                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="deliver" data-id="${o.id}">Доставить</button>`);
+                            quickBtns.push(`<button type="button" class="btn-xs primary" data-op="deliver" data-id="${esc(o.id)}" aria-label="Доставить заказ #${esc(o.id)}">Доставить</button>`);
                         }
-                        return `<tr class="${isSel ? "selected" : ""}" data-select-id="${o.id}" tabindex="0" aria-label="Выбрать заказ #${o.id}">
-                            <td><strong>#${o.id}</strong></td>
+                        return `<tr class="${isSel ? "selected" : ""}" data-select-id="${esc(o.id)}" tabindex="0" aria-selected="${isSel}" aria-label="Выбрать заказ #${esc(o.id)}">
+                            <td><strong>#${esc(o.id)}</strong></td>
                             <td>${esc(o.customer)}</td>
-                            <td>${o.total_amount} ${esc(o.currency)}</td>
+                            <td>${esc(o.total_amount)} ${esc(o.currency)}</td>
                             <td><span class="st-badge st-${esc(o.status)}">${esc(o.status)}</span></td>
-                            <td>позиций: ${itemsCnt}<br><span style="color:var(--muted); font-size:11px;">платежи: ${esc(pays)}</span></td>
+                            <td>позиций: ${esc(itemsCnt)}<br><span style="color:var(--muted); font-size:11px;">платежи: ${esc(pays)}</span></td>
                             <td><div class="act-row">${quickBtns.join("")}</div></td>
                         </tr>`;
                     }).join("");
@@ -2423,7 +2518,9 @@
             function selectOrder(order) {
                 selectedOrder = order;
                 document.querySelectorAll("#orders-tbody tr").forEach((tr) => {
-                    tr.classList.toggle("selected", Number(tr.dataset.selectId) === order.id);
+                    const isSel = Number(tr.dataset.selectId) === order.id;
+                    tr.classList.toggle("selected", isSel);
+                    tr.setAttribute("aria-selected", String(isSel));
                 });
                 document.getElementById("insp-title").textContent = `Заказ #${order.id} · ${order.customer}`;
                 const badge = document.getElementById("insp-status-badge");
@@ -2447,13 +2544,23 @@
                 document.querySelectorAll(".fsm-node").forEach((node) => {
                     const target = node.dataset.fsm;
                     node.classList.remove("current", "allowed", "blocked");
-                    if (target === status) node.classList.add("current");
-                    else if (allowed.includes(target) || chaosState.allow_invalid_transition) node.classList.add("allowed");
-                    else node.classList.add("blocked");
+                    node.removeAttribute("aria-current");
+                    if (target === status) {
+                        node.classList.add("current");
+                        node.setAttribute("aria-current", "step");
+                    } else if (allowed.includes(target) || chaosState.allow_invalid_transition) {
+                        node.classList.add("allowed");
+                    } else {
+                        node.classList.add("blocked");
+                    }
+                    if (node.getAttribute("role") === "button") {
+                        const allowedFlag = allowed.includes(target) || Boolean(chaosState.allow_invalid_transition);
+                        node.setAttribute("aria-label", `Перевести заказ в статус ${target} (${target === status ? "текущий статус" : allowedFlag ? "допустимо" : "недопустимый переход — проверка 400"})`);
+                    }
                 });
 
                 document.getElementById("fsm-hint").textContent = chaosState.allow_invalid_transition
-                    ? "ВНИМАНИЕ: включён баг-флаг разрешающий любые переходы!"
+                    ? "ВНИМАНИЕ: включён баг-флаг, разрешающий любые переходы!"
                     : `Допустимые переходы: ${allowed.length ? allowed.join(", ") : "конечный статус"}`;
             }
 
@@ -2462,13 +2569,13 @@
                     ? `<ul style="margin:6px 0; padding-left:18px;">${order.items.map((it) => {
                         const prod = productsMap.get(it.product_id);
                         const name = prod ? decorateProduct(prod).displayTitle : `Товар #${it.product_id}`;
-                        return `<li>${esc(name)} × ${it.quantity} (${it.unit_price} RUB)</li>`;
+                        return `<li>${esc(name)} × ${esc(it.quantity)} (${esc(it.unit_price)} RUB)</li>`;
                     }).join("")}</ul>`
                     : `<p style="margin:4px 0; color:var(--muted);">Позиции не добавлены (быстрый заказ).</p>`;
 
                 const paysHtml = (order.payments || []).length
                     ? `<ul style="margin:6px 0; padding-left:18px;">${order.payments.map((p) => (
-                        `<li>Платёж #${p.id}: <strong>${esc(p.status)}</strong> · ${p.amount} RUB (${esc(p.method)})</li>`
+                        `<li>Платёж #${esc(p.id)}: <strong>${esc(p.status)}</strong> · ${esc(p.amount)} RUB (${esc(p.method)})</li>`
                     )).join("")}</ul>`
                     : `<p style="margin:4px 0; color:var(--muted);">Попыток оплаты пока нет.</p>`;
 
@@ -2491,7 +2598,7 @@
 
                 document.getElementById("insp-details-body").innerHTML = `
                     <div style="display:grid; gap:6px; color:var(--ink);">
-                        <div><strong>Сумма:</strong> ${order.total_amount} ${esc(order.currency)}</div>
+                        <div><strong>Сумма:</strong> ${esc(order.total_amount)} ${esc(order.currency)}</div>
                         <div><strong>Комментарий:</strong> ${esc(order.comment || "—")}</div>
                         <div><strong>Состав заказа:</strong>${itemsHtml}</div>
                         <div><strong>Платежи:</strong>${paysHtml}</div>
@@ -2513,12 +2620,14 @@
 
             async function loadOrderEvents(orderId) {
                 const list = document.getElementById("insp-events-list");
+                const evTabBtn = document.getElementById("tab-btn-events");
                 try {
                     const res = await fetchWithTimeout(`${API}/orders/${orderId}/events`, { timeoutMs: 10000 });
                     const events = await res.json().catch(() => null);
                     if (!res.ok) {
                         throw new Error(events?.detail || `HTTP ${res.status}`);
                     }
+                    if (evTabBtn) evTabBtn.textContent = "События (PostgreSQL)";
                     if (!Array.isArray(events) || !events.length) {
                         list.innerHTML = `<li style="color:var(--muted);">Событий в PostgreSQL <code>order_events</code> пока нет.</li>`;
                         return;
@@ -2535,6 +2644,7 @@
                         </li>
                     `).join("");
                 } catch (err) {
+                    if (evTabBtn) evTabBtn.textContent = "События (ошибка!)";
                     list.innerHTML = `<li style="color:#b91c1c;">Ошибка чтения событий: ${esc(err.message)}</li>`;
                 }
             }
@@ -2548,16 +2658,24 @@
             }
 
             async function handleOrderAction(op, orderId, triggerBtn = null) {
+                if (isOrderActionBusy) return;
+                isOrderActionBusy = true;
                 const actionButtons = [...document.querySelectorAll("[data-insp-op], [data-op]")];
+                const fsmNodes = [...document.querySelectorAll(".fsm-node")];
                 const focusMeta = {
                     op: triggerBtn?.dataset?.inspOp || triggerBtn?.dataset?.op || null,
                     inInspector: Boolean(triggerBtn?.closest("#inspector-card")),
                 };
                 actionButtons.forEach((b) => { b.disabled = true; });
+                fsmNodes.forEach((n) => n.classList.add("busy"));
                 const prevText = triggerBtn ? triggerBtn.textContent : "";
                 if (triggerBtn) triggerBtn.textContent = "Выполняется…";
                 try {
                     if (op === "cache") {
+                        const clickedOrder = ordersList.find((o) => o.id === orderId);
+                        if (clickedOrder && (!selectedOrder || selectedOrder.id !== orderId)) {
+                            selectOrder(clickedOrder);
+                        }
                         const { res, xCache } = await apiFetch(`/orders/${orderId}`);
                         if (!res.ok) {
                             highlightArchitecture(["node-browser", "node-api"], `GET /orders/${orderId} -> HTTP ${res.status}`, true);
@@ -2604,24 +2722,50 @@
                     const card = document.getElementById("pay-card-select").value || "4242";
                     const init = { method: "POST" };
                     if (op === "pay") {
-                        init.headers = { "Content-Type": "application/json" };
+                        if (payAttemptOrderId !== orderId || !payAttemptKey) {
+                            payAttemptOrderId = orderId;
+                            payAttemptKey = (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pay-${orderId}-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+                        }
+                        init.headers = {
+                            "Content-Type": "application/json",
+                            "Idempotency-Key": payAttemptKey,
+                        };
                         init.body = JSON.stringify({ method: "card", card_last4: card });
                     }
                     const { res, data, ms } = await apiFetch(`/orders/${orderId}/${op}`, init);
                     const detail = data?.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : "";
 
+                    if (op === "pay" && res.status !== 503) {
+                        payAttemptKey = null;
+                        payAttemptOrderId = null;
+                    }
+
                     if (res.status === 400) {
                         highlightArchitecture(["node-browser", "node-api"], `HTTP 400: ${detail || "Недопустимый переход"}`, true);
                         showFeedback("orders-feedback", `HTTP 400: ${detail || "Недопустимый переход статуса"}`, "error");
-                    } else if (res.status === 402) {
-                        missions._declinedOrderId = orderId;
-                        saveMissions();
-                        renderMissions();
-                        highlightArchitecture(["node-browser", "node-api", "node-mock", "node-pg"], `HTTP 402 Payment Declined (карта ${card})`, true);
-                        showFeedback("orders-feedback", `HTTP 402: Платёж отклонён на заказе #${orderId} (карта ${card}). Оплатите этот же заказ картой 4242 для Главы 2.`, "error");
+                    } else if (res.status === 402 || res.status === 403) {
+                        if (Number(chaosState.slow_payment_ms || 0) > 0 && ms >= 2000) {
+                            markChaosObserved(`медленная оплата ${ms} мс (HTTP ${res.status})`);
+                        }
+                        const isRiskBlock = res.status === 403 || /risk|high_amount|fraud|500000/i.test(detail);
+                        if (isRiskBlock) {
+                            highlightArchitecture(["node-browser", "node-api", "node-mock", "node-pg"], `HTTP ${res.status} Risk Check Blocked`, true);
+                            showFeedback("orders-feedback", `HTTP ${res.status}: Платёж заблокирован фрод-проверкой WireMock (${detail || "превышен лимит 500 000 RUB"}). Для Главы 2 создайте заказ на сумму < 500 000 RUB и оплатите картой 0000 → 4242.`, "error");
+                        } else {
+                            if (card === "0000") {
+                                missions._declinedOrderId = orderId;
+                                saveMissions();
+                                renderMissions();
+                            }
+                            highlightArchitecture(["node-browser", "node-api", "node-mock", "node-pg"], `HTTP 402 Payment Declined (карта ${card})`, true);
+                            showFeedback("orders-feedback", `HTTP 402: Платёж отклонён на заказе #${orderId} (карта ${card}). Оплатите этот же заказ картой 4242 для Главы 2.`, "error");
+                        }
                     } else if (res.status === 503) {
                         if (chaosState.force_payment_503) {
                             markChaosObserved("HTTP 503 от шлюза оплаты");
+                        }
+                        if (Number(chaosState.slow_payment_ms || 0) > 0 && ms >= 2000) {
+                            markChaosObserved(`медленная оплата ${ms} мс (HTTP 503)`);
                         }
                         highlightArchitecture(["node-browser", "node-api", "node-mock", "node-sentry"], `HTTP 503 от шлюза оплаты · Ошибка отправлена в Sentry`, true);
                         showFeedback("orders-feedback", `HTTP 503: Имитация сбоя шлюза оплаты (событие отправлено в Sentry).`, "error");
@@ -2688,12 +2832,14 @@
                         }
                     }
 
-                    await loadOrders(orderId);
+                    await loadOrders(orderId, { preserveHttpLog: true });
                 } catch (err) {
                     highlightArchitecture(["node-browser", "node-api"], `Ошибка ${op}: ${err.message}`, true);
                     showFeedback("orders-feedback", `Ошибка ${op}: ${err.message}`, "error");
                 } finally {
+                    isOrderActionBusy = false;
                     actionButtons.forEach((b) => { b.disabled = false; });
+                    fsmNodes.forEach((n) => n.classList.remove("busy"));
                     if (triggerBtn && triggerBtn.isConnected) triggerBtn.textContent = prevText;
                     if (focusMeta.op) {
                         const selector = focusMeta.inInspector
@@ -2715,7 +2861,7 @@
 
             async function loadChaos() {
                 try {
-                    const res = await fetch(`${API}/chaos`);
+                    const res = await fetchWithTimeout(`${API}/chaos`, { timeoutMs: 8000 });
                     const data = await res.json().catch(() => null);
                     if (!res.ok || !data) {
                         throw new Error(data?.detail || `HTTP ${res.status}`);
@@ -2774,20 +2920,29 @@
                 `).join("");
             }
 
-            function connectOrdersWs() {
+            function connectOrdersWs(isManual = false) {
                 const chip = document.getElementById("ws-status-chip");
                 const epLabel = document.getElementById("ws-endpoint-label");
                 if (epLabel) epLabel.textContent = WS_URL;
+                clearTimeout(wsReconnectTimer);
+                if (isManual) wsRetryAttempt = 0;
+                wsManualClose = false;
                 if (wsSocket) {
-                    try { wsSocket.close(); } catch {}
+                    const old = wsSocket;
+                    wsSocket = null;
+                    try { old.close(); } catch {}
                 }
                 try {
-                    wsSocket = new WebSocket(WS_URL);
-                    wsSocket.onopen = () => {
+                    const socket = new WebSocket(WS_URL);
+                    wsSocket = socket;
+                    socket.onopen = () => {
+                        if (wsSocket !== socket) return;
+                        wsRetryAttempt = 0;
                         chip.className = "pulse-chip pulse-ok";
-                        chip.innerHTML = `<span class="pulse-dot"></span>Online (/ws/orders)`;
+                        chip.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span>Online (/ws/orders)`;
                     };
-                    wsSocket.onmessage = (ev) => {
+                    socket.onmessage = (ev) => {
+                        if (wsSocket !== socket) return;
                         let parsed = {};
                         try { parsed = JSON.parse(ev.data); } catch { parsed = { type: "raw", status: "info", customer: ev.data }; }
                         parsed._time = new Date().toLocaleTimeString();
@@ -2795,24 +2950,44 @@
                         if (wsEvents.length > 50) wsEvents.pop();
                         renderWsFeed();
                     };
-                    wsSocket.onclose = () => {
+                    socket.onclose = (ev) => {
+                        if (wsSocket !== socket) return;
                         chip.className = "pulse-chip pulse-fail";
-                        chip.innerHTML = `<span class="pulse-dot"></span>Отключён`;
+                        chip.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span>Отключён (${esc(ev.code || 0)})`;
+                        if (!wsManualClose && wsRetryAttempt < 5) {
+                            const delay = Math.min(15000, 1000 * Math.pow(2, wsRetryAttempt++));
+                            wsReconnectTimer = setTimeout(() => connectOrdersWs(false), delay);
+                        }
                     };
-                    wsSocket.onerror = () => {
+                    socket.onerror = () => {
+                        if (wsSocket !== socket) return;
+                        console.warn("WebSocket error on", WS_URL);
                         chip.className = "pulse-chip pulse-fail";
-                        chip.innerHTML = `<span class="pulse-dot"></span>Ошибка WS`;
+                        chip.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span>Ошибка WS`;
                     };
-                } catch {
+                } catch (err) {
+                    console.warn("WebSocket init failed:", err);
                     chip.className = "pulse-chip pulse-fail";
-                    chip.innerHTML = `<span class="pulse-dot"></span>Ошибка WS`;
+                    chip.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span>Ошибка WS`;
                 }
             }
 
+            window.addEventListener("pagehide", () => {
+                wsManualClose = true;
+                clearTimeout(wsReconnectTimer);
+                if (wsSocket) {
+                    try { wsSocket.close(); } catch {}
+                }
+            });
+
             // --- Wire UI listeners ---
-            document.getElementById("pulse-refresh").addEventListener("click", () => checkHealthPulse());
+            const pulseBtn = document.getElementById("pulse-refresh");
+            pulseBtn.addEventListener("click", () => checkHealthPulse({ refreshButton: pulseBtn }));
             document.getElementById("orders-refresh").addEventListener("click", () => withBusyButton(document.getElementById("orders-refresh"), "Обновление…", () => loadOrders()));
-            document.getElementById("product-search").addEventListener("input", renderProducts);
+            document.getElementById("product-search").addEventListener("input", () => {
+                clearTimeout(productSearchTimer);
+                productSearchTimer = setTimeout(renderProducts, 150);
+            });
             document.getElementById("shop-customer").addEventListener("change", updateCustomerMeta);
             document.getElementById("shop-city").addEventListener("input", renderCart);
             document.getElementById("shop-create").addEventListener("click", createOrder);
@@ -2869,6 +3044,7 @@
                     const isActive = b === btn;
                     b.classList.toggle("active", isActive);
                     b.setAttribute("aria-selected", String(isActive));
+                    b.setAttribute("tabindex", isActive ? "0" : "-1");
                 });
                 const tab = btn.dataset.tab;
                 document.getElementById("tab-details").hidden = tab !== "details";
@@ -2892,15 +3068,15 @@
             });
 
             document.getElementById("copy-curl").addEventListener("click", async () => {
-                try {
-                    await navigator.clipboard.writeText(lastCurl);
-                    document.getElementById("copy-curl").textContent = "Скопировано ✓";
-                    setTimeout(() => { document.getElementById("copy-curl").textContent = "Копировать cURL"; }, 1400);
-                } catch {}
+                const btn = document.getElementById("copy-curl");
+                const copied = await copyText(lastCurl, btn);
+                if (!copied) {
+                    showFeedback("orders-feedback", "Не удалось скопировать cURL в буфер обмена.", "warn");
+                }
             });
 
             document.getElementById("ws-filter").addEventListener("change", renderWsFeed);
-            document.getElementById("ws-reconnect").addEventListener("click", connectOrdersWs);
+            document.getElementById("ws-reconnect").addEventListener("click", () => connectOrdersWs(true));
             document.getElementById("ws-clear").addEventListener("click", () => { wsEvents = []; renderWsFeed(); });
 
             document.getElementById("chaos-save").addEventListener("click", async () => {
@@ -2961,6 +3137,10 @@
                             completeMission("chaos");
                             showFeedback("chaos-feedback", "Режим сбоев сброшен — Глава 4 пройдена (+100 XP)!", "ok");
                         } else if (missions._chaosArmed && !missions.chaos) {
+                            missions._chaosArmed = false;
+                            missions._chaosObserved = false;
+                            saveMissions();
+                            renderMissions();
                             showFeedback("chaos-feedback", "Режим сбоев сброшен, но для Главы 4 нужно сначала включить флаг и поймать реальный сбой/эффект.", "warn");
                         } else {
                             showFeedback("chaos-feedback", "Режим сбоев сброшен.", "ok");
@@ -2976,6 +3156,13 @@
 
             function resetQuestProgress() {
                 missions = {};
+                cacheHits = 0;
+                cacheMisses = 0;
+                latencies = [];
+                document.getElementById("kpi-cache-ratio").textContent = "0 / 0";
+                document.getElementById("kpi-last-latency").textContent = "— мс";
+                document.getElementById("latency-avg-pill").textContent = "ср.: —";
+                document.getElementById("cache-badge").textContent = "X-Cache: —";
                 try { localStorage.removeItem(MISSIONS_KEY); } catch {}
                 document.getElementById("quest-toast").hidden = true;
                 renderMissions();
@@ -3000,7 +3187,7 @@
                     showFeedback("shop-feedback", active
                         ? "✨ Корзина собрана для Главы 1 (2 разные категории + доставка в Казань). Нажмите «Оформить заказ»!"
                         : "🛍️ Свободный режим: товары добавлены в корзину.", "ok");
-                    document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
+                    scrollToEl(document.getElementById("shop"));
                     return;
                 }
                 if (active.key === "decline_and_pay") {
@@ -3012,12 +3199,12 @@
                     document.getElementById("pay-card-select").value = "0000";
                     await loadOrders();
                     showFeedback("orders-feedback", "💳 Выбран фильтр created и карта 0000. Нажмите «Оплатить» на заказе (402), затем переключите на 4242!", "ok");
-                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                    scrollToEl(document.getElementById("orders"));
                     return;
                 }
                 if (active.key === "cache") {
                     showFeedback("orders-feedback", "⚡ Нажмите «Кэш» / «Проверить кэш GET» на выбранном заказе 2 раза подряд, чтобы поймать MISS → HIT.", "ok");
-                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                    scrollToEl(document.getElementById("orders"));
                     return;
                 }
                 if (active.key === "chaos") {
@@ -3025,7 +3212,7 @@
                         document.getElementById("chaos-503").checked = true;
                     }
                     showFeedback("chaos-feedback", "🧪 Нажмите «Применить флаги», проверьте сбой 503 на оплате заказа, затем вернитесь и нажмите «Сбросить всё».", "ok");
-                    document.getElementById("chaos-quests").scrollIntoView({ behavior: "smooth" });
+                    scrollToEl(document.getElementById("chaos-quests"));
                     return;
                 }
                 if (active.key === "deliver") {
@@ -3038,17 +3225,16 @@
                     document.getElementById("pay-card-select").value = "4242";
                     await loadOrders();
                     showFeedback("orders-feedback", `🚚 Показаны заказы ${targetStatus}. Проведите заказ до delivered!`, "ok");
-                    document.getElementById("orders").scrollIntoView({ behavior: "smooth" });
+                    scrollToEl(document.getElementById("orders"));
                 }
             });
 
             // --- Initial bootstrap ---
             renderMissions();
-            checkHealthPulse();
-            loadCatalog();
-            loadOrders();
-            loadChaos();
-            connectOrdersWs();
+            Promise.allSettled([loadCatalog(), loadOrders(), loadChaos()]).finally(() => {
+                checkHealthPulse({ refreshButton: pulseBtn });
+            });
+            connectOrdersWs(false);
         })();
     </script>
 </body>

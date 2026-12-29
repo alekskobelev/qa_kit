@@ -341,7 +341,7 @@ class OfflineProjectTests(unittest.TestCase):
         )
         self.assertNotIn("localhost:9100/metrics", portal_html)
         self.assertIn("localhost:9101/metrics", portal_html)
-        self.assertIn("localhost:8088", portal_html)
+        self.assertIn("localhost:8087", portal_html)
         self.assertIn("localhost:8085", portal_html)
         self.assertIn("localhost:8086", portal_html)
         self.assertIn("localhost:8089", portal_html)
@@ -357,6 +357,51 @@ class OfflineProjectTests(unittest.TestCase):
         self.assertIn("arch-svg", trainer_html)
         self.assertIn("fsm-svg", trainer_html)
         self.assertIn("latency-sparkline", trainer_html)
+        self.assertNotIn("оффлайн", portal_html)
+        self.assertNotIn("экспорта cURL", portal_html)
+        self.assertIn("5</span>", portal_html)
+
+    def test_portal_nginx_and_audit_regressions(self):
+        portal_nginx = (ROOT / "frontends/portal/nginx.conf").read_text(encoding="utf-8")
+        for token in (
+            "server_tokens off;",
+            "gzip on;",
+            "X-Content-Type-Options",
+            "X-Frame-Options",
+            "Referrer-Policy",
+            "Cache-Control",
+        ):
+            self.assertIn(token, portal_nginx)
+
+        gw_nginx = (ROOT / "services/gateway/config/nginx.conf").read_text(encoding="utf-8")
+        self.assertIn("gzip on;", gw_nginx)
+        self.assertIn("/graphql-health", gw_nginx)
+        self.assertIn("X-Forwarded-Prefix", gw_nginx)
+        self.assertIn("allow ::1;", gw_nginx)
+
+        common_js = (ROOT / "frontends/portal/public/assets/common.js").read_text(encoding="utf-8")
+        self.assertIn("isGatewayOrigin", common_js)
+        self.assertIn("redisOk", common_js)
+        self.assertIn("pulse-warn", common_js)
+        self.assertIn("options.timeoutMs ?? 15000", common_js)
+
+        playground = (ROOT / "frontends/playground/index.html").read_text(encoding="utf-8")
+        self.assertIn('href="./favicon.svg"', playground)
+        self.assertIn('rawPath.replace(/^\\/+/, "")', playground)
+
+        docs_readme = (ROOT / "docs/README.md").read_text(encoding="utf-8")
+        self.assertNotIn("<details>", docs_readme)
+        self.assertNotIn("<code>", docs_readme)
+
+        # Verify internal #anchor links resolve to real id attributes on each portal page.
+        for page_name in ("index.html", "trainer.html"):
+            raw = (ROOT / "frontends/portal/public" / page_name).read_text(encoding="utf-8")
+            html_only = re.sub(r"(?is)<script\b[^>]*>.*?</script>", "", raw)
+            ids = set(re.findall(r'\bid=["\']([^"\']+)["\']', html_only))
+            hash_refs = set(re.findall(r'\bhref=["\']#([^"\']+)["\']', html_only))
+            for ref in sorted(hash_refs):
+                with self.subTest(page=page_name, anchor=ref):
+                    self.assertIn(ref, ids, f"Broken anchor '#{ref}' in {page_name}")
 
     def test_compose_services_and_sentry_profile(self):
         compose_text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")

@@ -88,7 +88,7 @@ jobs:
       - name: Wait for all core and observability services
         run: |
           for i in $(seq 1 48); do
-            if curl -fsS http://127.0.0.1:8088/health >/dev/null && \
+            if curl -fsS http://127.0.0.1:8087/health >/dev/null && \
                curl -fsS http://127.0.0.1:8000/health >/dev/null && \
                curl -fsS http://127.0.0.1:8001/health >/dev/null && \
                curl -fsS http://127.0.0.1:8002/health >/dev/null && \

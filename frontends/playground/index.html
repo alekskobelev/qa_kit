@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Рабочее место для тестирования REST, GraphQL и WebSocket API в QA Kit.">
     <meta name="theme-color" content="#f3f7f5">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
     <style>
         :root {
             color-scheme: light;
@@ -1440,7 +1440,7 @@ per_page=20</textarea>
         const CONFIG_KEY = "qa-playground-targets-v1";
         const MAX_HISTORY = 15;
         const hostname = window.location.hostname || "localhost";
-        const isGateway = window.location.port === "8088";
+        const isGateway = window.location.port === "8087";
         const brandHomeLink = document.getElementById("brand-home-link");
         if (brandHomeLink) {
             brandHomeLink.href = isGateway ? `${window.location.origin}/` : `http://${hostname}:8090/`;
@@ -1692,7 +1692,9 @@ per_page=20</textarea>
         function updateGrpcTarget(url) {
             $("grpc-frame").src = url;
             $("grpc-open").href = url;
-            $("grpc-proto").href = `http://${hostname}:8090/proto/grpc/order.proto`;
+            $("grpc-proto").href = isGateway
+                ? `${window.location.origin}/proto/grpc/order.proto`
+                : `http://${hostname}:8090/proto/grpc/order.proto`;
         }
 
         function refreshTargetLabels() {
@@ -1914,9 +1916,11 @@ per_page=20</textarea>
 
         function buildRestUrl(includeParams = true) {
             const base = $("rest-base").value.trim().replace(/\/+$/, "");
-            const path = restPath.value.trim() || "/";
+            const rawPath = restPath.value.trim() || "/";
+            const isAbsolute = /^https?:\/\//i.test(rawPath);
+            const normalizedPath = isAbsolute ? rawPath : rawPath.replace(/^\/+/, "");
             try {
-                const url = new URL(path, `${base}/`);
+                const url = new URL(normalizedPath, `${base}/`);
                 if (includeParams) {
                     const lines = restParams.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
                     for (const line of lines) {

@@ -4,9 +4,10 @@ import logging
 import os
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
@@ -57,21 +58,42 @@ class HealthResponse(BaseModel):
     redis: Optional[str] = None
 
 
-app = FastAPI(title="QA Kit REST API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="QA Kit REST API", version="0.1.0", lifespan=lifespan, docs_url=None)
 
 origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
-    "http://localhost:8090,http://localhost:8091,http://localhost:8088,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8088",
+    "http://localhost:8090,http://localhost:8091,http://localhost:8087,http://127.0.0.1:8090,http://127.0.0.1:8091,http://127.0.0.1:8087",
 ).split(",")
+ALLOWED_ORIGINS = [o.strip() for o in origins if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in origins if o.strip()],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Content-Type",
+        "Accept",
+        "Idempotency-Key",
+        "X-Request-ID",
+        "traceparent",
+        "tracestate",
+        "Cache-Control",
+        "Pragma",
+    ],
     expose_headers=[*PAGINATION_HEADERS, "X-Cache"],
 )
+
+
+@app.get("/docs", include_in_schema=False)
+def swagger_ui_docs(request: Request):
+    prefix = request.headers.get("x-forwarded-prefix", "").rstrip("/")
+    if prefix not in ("", "/api"):
+        prefix = ""
+    return get_swagger_ui_html(
+        openapi_url=f"{prefix}/openapi.json",
+        title=f"{app.title} - Swagger UI",
+    )
 
 setup_fastapi_tracing(app, "api-rest")
 Instrumentator(
@@ -127,6 +149,11 @@ def _parse_int_id(raw_id) -> Optional[int]:
 
 @app.websocket("/ws/orders")
 async def orders_ws(websocket: WebSocket):
+    origin = websocket.headers.get("origin")
+    if origin and origin.rstrip("/") not in ALLOWED_ORIGINS:
+        logger.warning("Rejected WebSocket connection from disallowed origin: %s", origin)
+        await websocket.close(code=1008)
+        return
     await manager.connect(websocket)
     try:
         while True:
